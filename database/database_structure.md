@@ -12,18 +12,19 @@
 
 # Versions (versions) 
 
-- Modrinth version ID 🔑 -          version_id
-- Project ID 🔗 -                   project_id
-- Version name -                    version_name
+- version index -                   version_index UNSIGNED SMALLINT AUTO_INCREMENT PRIMARY KEY - when we add a new version, we automatically give it an index for indexing (indexing metadata status)
+- project discontinued -            discontinued BOOL - If a project is removed from modrinth, set the project as discontinued so that it is ignored during next indexing.
+- Modrinth version ID 🔑 -          version_id CHAR(8)
+- Project ID 🔗 -                   project_id CHAR(8)
+- Version name -                    version_name VARCHAR(64)
 - *Minecraft version or versions -   game_version VARCHAR(32) - api lists it as game_versions in an array - use the last version listed in the array.
-- Loader information -              loader - I don't think this matters since there is no way to filter out the downloads per version. For instance, loader could be {"fabric", "forge", "neoforge"} but we have no idea the downloads for each indevidual loader.
-- Release date -                    release_date
-- Version type -                    version_type - [release/beta/alpha]
+- *Loader information -              loader - I don't think this matters since there is no way to filter out the downloads per version. For instance, loader could be {"fabric", "forge", "neoforge"} but we have no idea the downloads for each indevidual loader.
+- Version type -                    version_type VARCHAR(8) - [release/beta/alpha]
 
 # Download statistics (statistics) 
 
-- Project ID 🔗 -
 - Minecraft version 🔗 - 
+- Version ID 🔗 -
 - Download count -
 - Recorded date -
 - Data source -
@@ -31,8 +32,8 @@
 
 # Indexing metadata (metadata) 
 
-- Indexing status -
-- Last successful update -
-- Last failed update -
-- Error message -
-- Retry information -
+- Indexing status -         indexing_status UNSIGNED SMALLINT - the version index that is currently being indexed during the daily update.
+- Last successful update -  last_update TIMESTAMP
+- Last failed update -      last_failed_update TIMESTAMP
+- Error message -           error_msg VARCHAR(256)
+- Retry information -       retry_info VARCHAR(256)

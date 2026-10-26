@@ -1,7 +1,11 @@
 Setup:
-CREATE DATABASE statrinth_data
 
-CREATE TABLE projects(project_id CHAR(8) PRIMARY KEY, project_name VARCHAR(64), project_slug VARCHAR(64), summary VARCHAR(256), downloads UNSIGNED INT, last_indexed TIMESTAMP)
+    CREATE DATABASE statrinth_data
+
+    CREATE TABLE projects(project_id CHAR(8) PRIMARY KEY, project_name VARCHAR(64), project_slug VARCHAR(64), summary VARCHAR(256), downloads UNSIGNED INT, last_indexed TIMESTAMP)
+    CREATE TABLE versions(version_index UNSIGNED SMALLINT AUTO_INCREMENT PRIMARY KEY, discontinued BOOL, version_id CHAR(8), project_id CHAR(8), version_name VARCHAR(64), game_version VARCHAR(32), version_type VARCHAR(8))
+    CREATE TABLE statistics(game_version VARCHAR(32), downloads UNSIGNED INT, recorded_date DATE, project_id CHAR(8), version_id CHAR(8),  collection_time TIMESTAMP)
+    CREATE TABLE metadata(indexing_status UNSIGNED SMALLINT, last_update TIMESTAMP, last_failed_update TIMESTAMP, error_msg VARCHAR(256), retry_info VARCHAR(256))
 
 Modify:
 
