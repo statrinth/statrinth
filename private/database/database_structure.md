@@ -30,7 +30,7 @@
 
 # Indexing metadata (metadata) 
 
-- Indexing status -         indexing_status UNSIGNED SMALLINT - the version index that is currently being indexed during the daily update.
+- Indexing status -         indexing_status UNSIGNED SMALLINT - the version index (in versions table) that is currently being indexed during the daily update.
 - Last successful update -  last_update TIMESTAMP
 - Last failed update -      last_failed_update TIMESTAMP
 - Error message -           error_msg VARCHAR(256)
