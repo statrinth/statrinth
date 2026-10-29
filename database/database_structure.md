@@ -23,12 +23,10 @@
 
 # Download statistics (statistics) 
 
-- Minecraft version 🔗 - 
-- Version ID 🔗 -
-- Download count -
-- Recorded date -
-- Data source -
-- Timestamp of collection -
+- Minecraft version 🔗 - game_version VARCHAR(32) - aka (1.8, 1.21.11, 26.1, 26.2)
+- Download count - downloads INT UNSIGNED - total number of downloads for this minecraft version across all versions
+- Recorded date - recorded_date DATE - The date this of this download collection
+- Timestamp of collection - same as last successful update in indexing metadate at the time of each added row
 
 # Indexing metadata (metadata) 
 
