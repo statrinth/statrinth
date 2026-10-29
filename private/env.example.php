@@ -1,0 +1,6 @@
+<?php
+
+$servername = "?.?.?";
+$username = "?_?";
+$password = "?";
+$dbname = "?_?";
