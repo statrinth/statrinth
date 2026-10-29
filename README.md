@@ -4,14 +4,14 @@
 
 ### Team Members
 
-- @faisalnjs - Faisal Nageer
-- @lourencojenna-oss - Jenna Lourenco
-- @JGuyCoder - Josh Pankratz
-- @joasiy - Sophy Joasil
+- [@faisalnjs](https://github.com/faisalnjs) - Faisal Nageer
+- [@lourencojenna-oss](https://github.com/lourencojenna-oss) - Jenna Lourenco
+- [@JGuyCoder](https://github.com/JGuyCoder) - Josh Pankratz
+- [@joasiy](https://github.com/joasiy) - Sophy Joasil
 
 ### Course
 
-**INTRO TO IT & WEB SCIENCE** - Fall 2026
+**Intro to IT & Web Science** - Fall 2026
 
 ## Resources
 
@@ -21,6 +21,8 @@
 
 ### Project
 
+- [Website](https://statrinth.minecraftr.us/)
+- [GitHub Repository](https://github.com/RPI-ITWS/itws1100-202609-01-team02)
 - [Proposal](https://rpiexchange-my.sharepoint.com/:w:/g/personal/nageef_rpi_edu/IQDzsImj1_KhQ5zg0KNhUJ8ZAYAsrF8h2y9EZ90x_Y7UAwc?e=gbDkrz)
 - [Plan](https://rpiexchange-my.sharepoint.com/:w:/g/personal/nageef_rpi_edu/IQC_BUcURfOZR5wQ4JBeuCmgAVX4UiJYnVMA2PyhqREZzXc?e=Ry3qL3)
 - [Structure](https://rpiexchange-my.sharepoint.com/:w:/g/personal/nageef_rpi_edu/IQBAIaC4EQvwSpsBnErYPXY9AaETboxpQV6t1NJcaQXufhc?e=KBM6ob)
