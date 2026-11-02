@@ -45,7 +45,6 @@ CREATE TABLE `projects` (
   `project_id` char(8) NOT NULL,
   `project_name` varchar(64) NOT NULL,
   `project_slug` varchar(64) NOT NULL,
-  `summary` varchar(256) NOT NULL,
   `downloads` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `last_indexed` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
