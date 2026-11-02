@@ -28,7 +28,6 @@ for ($i = 0; $i < $runs; $i++) {
             'id' => $hit['project_id'],
             'name' => $hit['title'],
             'slug' => $hit['slug'],
-            'summary' => $hit['description'],
             'downloads' => $hit['downloads']
         ];
         updateProject($conn, $intake_data);
