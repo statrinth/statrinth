@@ -23,12 +23,20 @@ jobs:
       - name: List contents
         run: ls -la ./
 
-      - name: FTP
+      - name: Deploy public_html
         uses: kevinpainchaud/simple-ftp-deploy-action@v1.2.1
         with:
           ftp_host: 'da.dangoweb.com'
           ftp_username: ${{ secrets.FTP_USERNAME }}
           ftp_password: ${{ secrets.FTP_PASSWORD }}
-          local_source_dir: "."
-          dist_target_dir: "domains/statrinth.minecraftr.us"
-          exclude: "'^documentation/' '^README.md'"
+          local_source_dir: "public_html"
+          dist_target_dir: "domains/statrinth.minecraftr.us/public_html"
+
+      - name: Deploy private_html
+        uses: kevinpainchaud/simple-ftp-deploy-action@v1.2.1
+        with:
+          ftp_host: 'da.dangoweb.com'
+          ftp_username: ${{ secrets.FTP_USERNAME }}
+          ftp_password: ${{ secrets.FTP_PASSWORD }}
+          local_source_dir: "private_html"
+          dist_target_dir: "domains/statrinth.minecraftr.us/private_html"
