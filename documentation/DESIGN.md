@@ -33,16 +33,28 @@ Mockups were made by Jenna with help from Josh and Faisal.
 
 ## Assets
 
+### Long logos
+
 ![Long](/public/assets/img/long.png)
 
 ![Long (White)](/public/assets/img/long-white.png)
 
+### Title
+
 ![Title](/public/assets/img/title.png)
+
+### Logos
 
 ![Logo](/public/assets/img/long.png)
 
 ![Logo (White)](/public/assets/img/long-white.png)
 
+### Padded logos
+
 ![Logo Padded](/public/assets/img/logo-padded.png)
 
 ![Logo Padded (White)](/public/assets/img/logo-padded-white.png)
+
+### Banner
+
+![Banner](/public/assets/img/banner.png)
