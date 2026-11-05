@@ -1,0 +1,26 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "Version Intake Schema",
+	"type": "object",
+	"properties": {
+		"version_id": {
+			"type": "string"
+		},
+		"project_id": {
+			"type": "string"
+		},
+		"discontinued": {
+			"type": "integer"
+		},
+		"version_name": {
+			"type": "string"
+		},
+		"game_version": {
+			"type": "string"
+		},
+		"version_type": {
+			"type": "integer"
+		}
+	},
+	"required": ["version_id", "project_id", "version_name"]
+}
