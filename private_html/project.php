@@ -1,5 +1,15 @@
 <?php
 
+function allProjects(mysqli $conn): ?array
+{
+    $stmt = $conn->prepare("SELECT * FROM projects");
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $projects = $result->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+    return $projects;
+}
+
 function findProject(mysqli $conn, string $project_id): ?array
 {
     $stmt = $conn->prepare("SELECT * FROM projects WHERE project_id = ? OR project_slug = ?");

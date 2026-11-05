@@ -13,4 +13,4 @@ Faisal
 
 - `cd`ed to `/var/www/html`.
 - Cloned the project repository into `statrinth-repo` as `www-data`.
-- Created a symlink from `/var/www/html/statrinth-repo/public` to `/var/www/html/statrinth`.
+- Created a symlink from `/var/www/html/statrinth-repo/public_html` to `/var/www/html/statrinth`.

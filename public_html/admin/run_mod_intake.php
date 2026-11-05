@@ -3,8 +3,8 @@ header('Content-Type: text/html; charset=utf-8');
 while (ob_get_level() > 0) ob_end_flush();
 ob_implicit_flush(true);
 
-require_once '../private_html/env.php';
-require_once '../private_html/project.php';
+require_once '../../private_html/env.php';
+require_once '../../private_html/project.php';
 
 $conn = new mysqli($servername, $username, $password, $dbname);
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);

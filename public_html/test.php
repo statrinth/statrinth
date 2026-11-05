@@ -15,7 +15,7 @@
     <h1>Test Search</h1>
     <input type="text" id="searchInput" name="search" placeholder="Search...">
     <div id="hits"></div>
-    <script src="assets/js/scripts.js"></script>
+    <script src="assets/js/search.js"></script>
 </body>
 
 </html>
