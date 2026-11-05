@@ -1,6 +1,6 @@
 # Statrinth
 
-![Statrinth Banner](/public/assets/img/banner.png)
+![Statrinth Banner](/public_html/assets/img/banner.png)
 
 ## ITWS 1100 Fall 2026 Section 1, Team 2
 

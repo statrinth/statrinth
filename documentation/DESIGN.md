@@ -25,36 +25,36 @@ Dashboard-like website with search, graphs, charts, tables. Green should be the 
 
 Mockups were made by Jenna with help from Josh and Faisal.
 
-![Homepage](/private/design/homepage.png)
+![Homepage](/private_html/design/homepage.png)
 
-![Search Results](/private/design/search-results.png)
+![Search Results](/private_html/design/search-results.png)
 
-![Individual Mod](/private/design/individual-mod.png)
+![Individual Mod](/private_html/design/individual-mod.png)
 
 ## Assets
 
 ### Long logos
 
-![Long](/public/assets/img/long.png)
+![Long](/public_html/assets/img/long.png)
 
-![Long (White)](/public/assets/img/long-white.png)
+![Long (White)](/public_html/assets/img/long-white.png)
 
 ### Title
 
-![Title](/public/assets/img/title.png)
+![Title](/public_html/assets/img/title.png)
 
 ### Logos
 
-![Logo](/public/assets/img/long.png)
+![Logo](/public_html/assets/img/long.png)
 
-![Logo (White)](/public/assets/img/long-white.png)
+![Logo (White)](/public_html/assets/img/long-white.png)
 
 ### Padded logos
 
-![Logo Padded](/public/assets/img/logo-padded.png)
+![Logo Padded](/public_html/assets/img/logo-padded.png)
 
-![Logo Padded (White)](/public/assets/img/logo-padded-white.png)
+![Logo Padded (White)](/public_html/assets/img/logo-padded-white.png)
 
 ### Banner
 
-![Banner](/public/assets/img/banner.png)
+![Banner](/public_html/assets/img/banner.png)
