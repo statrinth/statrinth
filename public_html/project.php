@@ -1,6 +1,6 @@
 <?php
-require_once '../private/env.php';
-require_once '../private/project.php';
+require_once '../private_html/env.php';
+require_once '../private_html/project.php';
 
 $conn = new mysqli($servername, $username, $password, $dbname);
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
