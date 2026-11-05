@@ -29,6 +29,6 @@ jobs:
           ftp_host: 'da.dangoweb.com'
           ftp_username: ${{ secrets.FTP_USERNAME }}
           ftp_password: ${{ secrets.FTP_PASSWORD }}
-          local_source_dir: ""
+          local_source_dir: "."
           dist_target_dir: "domains/statrinth.minecraftr.us"
-          exclude: "'^documentation/'"
+          exclude: "'^documentation/' '^README.md'"
