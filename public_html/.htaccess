@@ -10,3 +10,5 @@ RewriteRule ^ /%1 [R=301,L,NE]
 
 RewriteCond %{REQUEST_FILENAME}.php -f
 RewriteRule ^(.+?)/?$ $1.php [L]
+
+ErrorDocument 404 /404.html
