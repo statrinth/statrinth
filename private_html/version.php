@@ -1,0 +1,49 @@
+<?php
+
+function allVersions(mysqli $conn, int $skip = 0, int $limit = PHP_INT_MAX): ?array
+{
+    if ($skip > $limit) return null;
+    $stmt = $conn->prepare("SELECT * FROM versions LIMIT ?, ?");
+    $stmt->bind_param("ii", $skip, $limit);
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $versions = $result->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+    return $versions;
+}
+
+function findProjectVersions(mysqli $conn, string $project_id): ?array
+{
+    $stmt = $conn->prepare("SELECT * FROM versions WHERE project_id = ?");
+    $stmt->bind_param("s", $project_id);
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $versions = $result->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+    return $versions;
+}
+
+function findVersion(mysqli $conn, string $version_id): ?array
+{
+    $stmt = $conn->prepare("SELECT * FROM versions WHERE version_id = ? OR version_slug = ?");
+    $stmt->bind_param("ss", $version_id, $version_id);
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $version = $result->fetch_assoc();
+    $stmt->close();
+    return $version;
+}
+
+function insertVersion(mysqli $conn, array $intake_data)
+{
+    $stmt = $conn->prepare("INSERT IF NOT EXISTS INTO versions (version_id, version_name, version_type, project_id, game_version) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param("sssss", $intake_data['id'], $intake_data['name'], $intake_data['type'], $intake_data['project_id'], $intake_data['game_version']);
+    if ($stmt->execute()) $stmt->close();
+}
+
+function updateVersion(mysqli $conn, array $intake_data)
+{
+    $stmt = $conn->prepare("INSERT INTO versions (version_id, version_name, version_type, project_id, game_version, discontinued) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE version_name = VALUES(version_name), version_type = VALUES(version_type), project_id = VALUES(project_id), game_version = VALUES(game_version), discontinued = VALUES(discontinued)");
+    $stmt->bind_param("sssssi", $intake_data['id'], $intake_data['name'], $intake_data['type'], $intake_data['project_id'], $intake_data['game_version'], $intake_data['discontinued']);
+    if ($stmt->execute()) $stmt->close();
+}
