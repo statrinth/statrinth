@@ -1,0 +1,71 @@
+#background,
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-width: 0;
+}
+
+#background {
+    background: rgb(34, 35, 40);
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    padding-bottom: 27.75rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 5.8125rem;
+    font-family: "Segoe UI", Oxygen, Ubuntu, Roboto, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+    font-size: clamp(2rem, 7vw, 3.75rem);
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+    letter-spacing: 0.075rem;
+}
+
+#header-container {
+    display: flex;
+    padding: 3%;
+    height: 3vh;
+    justify-content: center;
+    align-items: center;
+    align-self: stretch;
+}
+
+#banner {
+    display: flex;
+    width: min(59.75rem, 100%);
+    min-height: 24.5rem;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0rem;
+}
+
+#banner-text-container {
+    display: flex;
+    width: 100%;
+    min-height: 8rem;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0rem;
+}
+
+.main-header {
+    color: #FFF;
+}
+
+.main-header-strong {
+    background: linear-gradient(180deg, #58FC97 22.68%, #266738 111.34%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+@media (max-width: 600px) {
+    /* styling changes for mobile view */
+}
