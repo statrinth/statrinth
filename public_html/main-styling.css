@@ -10,7 +10,11 @@ body {
 }
 
 #background {
-    background: rgb(34, 35, 40);
+    background: url("./assets/img/bg.png");
+    background-size:contain;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-color: rgb(34, 35, 40);
     display: flex;
     min-height: 100vh;
     width: 100%;
@@ -64,6 +68,60 @@ body {
     background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
+}
+
+.columns-container {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.stats-container {
+    display: grid;
+    justify-items: center;
+    gap: 2rem;
+}
+
+.button, .button-deselected, .list-container {
+    border-radius: 1.25rem;
+    font-size: 40%;
+    display: flex;
+    width: 17rem;
+    height: 3.75rem;
+    padding: 0.25rem;
+    align-items: center;
+    justify-content: center;
+    gap: 1.0625rem;
+}
+
+.button {
+    background: #1BD96A;
+}
+
+.button-deselected {
+    background: #5b5b5b;
+}
+
+.list-container {
+    background: #ffffff;
+
+    border-radius: 1.25rem;
+    font-size: 40%;
+    display: grid;
+    width: 17rem;
+    height: auto;
+    align-items: center;
+    justify-items: center;
+    padding: 0;
+    gap: 0;
+}
+
+.list-divider {
+    border-radius: 1.25rem;
+    width: 12.875rem;
+    height: 0.5rem;
+    padding: 0;
+    background: #000;
 }
 
 @media (max-width: 600px) {
