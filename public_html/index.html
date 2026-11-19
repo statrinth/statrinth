@@ -15,7 +15,10 @@
 <body id="background">
     
     <div id="header-container">
-        <a href="./index.php"><img src="./assets/img/long.png" alt="Logo with title" height="30vh"></a>
+        <!-- <a href="./index.php" class="img-link"> for some reason the link causes a larger flex that misaligns the image from the rest of the top bar-->
+            <img src="./assets/img/long.png" alt="Logo with title" height="30vh" class="img-link">
+        <!-- </a> -->
+        <span class="top-button" id="toggle-page-mode">Light Mode</span>
     </div>
 
     <div id="banner">
@@ -25,7 +28,7 @@
             <span class="main-header-strong">Mod Stats</span>
         </div>
     </div>
-    <div>
+
     <div class="stats-container">
     <span class="main-header">Version Popularity</span>
     <div class="columns-container">
