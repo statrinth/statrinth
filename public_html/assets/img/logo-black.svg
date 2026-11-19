@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="99"
+   height="99"
+   viewBox="0 0 99 99"
+   fill="none"
+   version="1.1"
+   id="svg2"
+   sodipodi:docname="logo-black.svg"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs2" />
+  <sodipodi:namedview
+     id="namedview2"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="7.4141414"
+     inkscape:cx="49.432561"
+     inkscape:cy="41.407357"
+     inkscape:window-width="1600"
+     inkscape:window-height="978"
+     inkscape:window-x="-6"
+     inkscape:window-y="-6"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg2" />
+  <mask
+     id="stroke0_43_85"
+     fill="white">
+    <path
+       d="M99 49.5C99 76.8381 76.8381 99 49.5 99C22.1619 99 0 76.8381 0 49.5C0 22.1619 22.1619 0 49.5 0C76.8381 0 99 22.1619 99 49.5Z"
+       id="path1" />
+  </mask>
+  <path
+     d="M24.7248 72.2752L21.5428 75.4572V75.4572L24.7248 72.2752ZM52.4444 62.2222H56.9444V38.6667H52.4444H47.9444V62.2222H52.4444ZM67.1667 62.2222H71.6667V26.8889H67.1667H62.6667V62.2222H67.1667ZM23 13H18.5V68.1111H23H27.5V13H23ZM23 68.1111H18.5C18.5 70.8664 19.5945 73.5089 21.5428 75.4572L24.7248 72.2752L27.9068 69.0932C27.6463 68.8327 27.5 68.4795 27.5 68.1111H23ZM24.7248 72.2752L21.5428 75.4572C23.4911 77.4054 26.1336 78.5 28.8889 78.5V74V69.5C28.5205 69.5 28.1673 69.3537 27.9068 69.0932L24.7248 72.2752ZM28.8889 74V78.5H87V74V69.5H28.8889V74ZM37.7222 62.2222H42.2222V53.3889H37.7222H33.2222V62.2222H37.7222ZM99 49.5H90C90 71.8675 71.8675 90 49.5 90V99V108C81.8087 108 108 81.8087 108 49.5H99ZM49.5 99V90C27.1325 90 9 71.8675 9 49.5H0H-9C-9 81.8087 17.1913 108 49.5 108V99ZM0 49.5H9C9 27.1325 27.1325 9 49.5 9V0V-9C17.1913 -9 -9 17.1913 -9 49.5H0ZM49.5 0V9C71.8675 9 90 27.1325 90 49.5H99H108C108 17.1913 81.8087 -9 49.5 -9V0Z"
+     fill="white"
+     mask="url(#stroke0_43_85)"
+     id="path2"
+     style="fill:#000000;fill-opacity:1" />
+</svg>
