@@ -9,13 +9,21 @@ body {
     min-width: 0;
 }
 
+:root{
+    --base-color: rgb(34, 35, 40);
+    --text-primary: white;
+    --gray: #8b8b8b;
+    --light-gray: #bfbfbf;
+    --modrinth-green: #1BD96A;
+}
+
 #background {
     background: url("./assets/img/bg.png");
     background-size:cover;
     background-repeat: no-repeat;
     background-attachment:fixed;
     background-position: 50%, 10%;
-    background-color: rgb(34, 35, 40);
+    background-color: var(--base-color);
     display: flex;
     min-height: 100vh;
     width: 100%;
@@ -52,14 +60,28 @@ body {
     display: flex;
     padding: 2%;
     justify-content: space-between;
-    align-items: center;
     align-self: stretch;
     flex-direction: row;
-    gap: 10%;
+    gap: 0;
+}
+
+#header-left, #header-center, #header-right {
+    display: grid;
+    flex-direction: row;
+    width: 33%;
+}
+#header-left {
+    justify-content: flex-start;
+}
+#header-center {
+    justify-content: center;
+}
+#header-right {
+    justify-content: flex-end;
 }
 
 .top-button, .top-button-green, #toggle-color-theme {
-    color:#8b8b8b;
+    color:var(--gray);
     border-radius: 0.5rem;
     font-size: 30%;
     display: flex;
@@ -72,7 +94,7 @@ body {
 
 .top-button-green:hover {
     background: #292d3a;
-    color: #bfbfbf;
+    color: var(--light-gray);
 }
 
 .img-link {
@@ -82,8 +104,8 @@ body {
 }
 
 #toggle-color-theme {
-    color: #000000;
-    background: #8b8b8b;
+    color: var(--base-color);
+    background: var(--gray);
     border-radius: 1.25rem;
     font-size: 30%;
     display: flex;
@@ -95,7 +117,7 @@ body {
 }
 
 .svg-shrink {
-    transform: scale(0.5);
+    transform: scale(1);
     transform-origin: center;
 }
 
@@ -119,7 +141,7 @@ body {
 }
 
 .main-header {
-    color: #ffffff;
+    color: var(--text-primary);
 }
 
 .main-header-strong {
@@ -158,16 +180,20 @@ body {
 }
 
 .button {
-    background: #1BD96A;
+    background: var(--modrinth-green);
 }
 
 .button-deselected {
-    background: #5b5b5b;
+    outline-color: var(--gray);
+    outline-width: 10%;
+    outline-offset: -10%;
+    color: var(--gray);
+    outline-style: solid;
     cursor: pointer;
 }
 
 .list-container {
-    color: #ffffff;
+    color: var(--text-primary);
     border-radius: 1.25rem;
     font-size: 40%;
     display: grid;
@@ -184,7 +210,7 @@ body {
     width: 75%;
     height: 0.5rem;
     padding: 0;
-    background: #ffffff;
+    background: var(--text-primary);
 }
 
 @media (max-width: 600px) {
