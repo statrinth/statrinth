@@ -15,10 +15,22 @@ body {
     --gray: #8b8b8b;
     --light-gray: #bfbfbf;
     --modrinth-green: #1BD96A;
+    --bg: url("./assets/img/bg.png");
+    --long-logo: url("./assets/img/long.png");
+}
+
+.light-mode {
+    --base-color: rgb(226, 231, 255);
+    --text-primary: rgb(0, 0, 0);
+    --gray: #303030;
+    --light-gray: #bfbfbf;
+    --modrinth-green: #1BD96A;
+    --bg: url("./assets/img/bg-light.png");
+    --long-logo: url("./assets/img/long-light.png");
 }
 
 #background {
-    background: url("./assets/img/bg.png");
+    background: var(--bg);
     background-size:cover;
     background-repeat: no-repeat;
     background-attachment:fixed;
@@ -71,13 +83,13 @@ body {
     width: 33%;
 }
 #header-left {
-    justify-content: flex-start;
+    justify-content: center;
 }
 #header-center {
     justify-content: center;
 }
 #header-right {
-    justify-content: flex-end;
+    justify-content: center;
 }
 
 .top-button, .top-button-green, #toggle-color-theme {
@@ -101,6 +113,7 @@ body {
     display: block;
     margin: 0;
     cursor: pointer;
+    content: var(--long-logo);
 }
 
 #toggle-color-theme {
