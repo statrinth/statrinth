@@ -9,7 +9,31 @@ body {
     min-width: 0;
 }
 
-:root{
+@media (prefers-color-scheme: dark) {
+    :root{
+        --base-color: rgb(34, 35, 40);
+        --text-primary: white;
+        --gray: #8b8b8b;
+        --light-gray: #bfbfbf;
+        --modrinth-green: #1BD96A;
+        --bg: url("./assets/img/bg.png");
+        --long-logo: url("./assets/img/long.png");
+    }
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --base-color: rgb(226, 231, 255);
+        --text-primary: rgb(0, 0, 0);
+        --gray: #303030;
+        --light-gray: #bfbfbf;
+        --modrinth-green: #1BD96A;
+        --bg: url("./assets/img/bg-light.png");
+        --long-logo: url("./assets/img/long-light.png");
+    }
+}
+
+.dark-mode {
     --base-color: rgb(34, 35, 40);
     --text-primary: white;
     --gray: #8b8b8b;
@@ -18,7 +42,6 @@ body {
     --bg: url("./assets/img/bg.png");
     --long-logo: url("./assets/img/long.png");
 }
-
 .light-mode {
     --base-color: rgb(226, 231, 255);
     --text-primary: rgb(0, 0, 0);
@@ -67,6 +90,7 @@ body {
         font-size: 5.25rem;
     }
 }
+
 
 #header-container {
     display: flex;
