@@ -1,53 +1,57 @@
-let darkmode = localStorage.getItem('darkmode');
+let mode = localStorage.getItem('mode');
 
-if (darkmode !== null) {
-    if (darkmode === "active") {
+if (mode !== null) {
+    if (mode === "dark") {
         enableDarkmode();
-    } else {
-        disableDarkmode();
+    } else if (mode == "light") {
+        enableLightmode();
     }
 }
 
 function enableDarkmode() {
     document.body.classList.remove("light-mode");
     document.body.classList.add("dark-mode");
-    localStorage.setItem('darkmode', 'active');
+    localStorage.setItem('mode', 'dark');
 }
 
-function disableDarkmode() {
+function enableLightmode() {
     document.body.classList.remove("dark-mode");
     document.body.classList.add("light-mode");
-    localStorage.setItem('darkmode', 'disabled');
+    localStorage.setItem('mode', 'light');
 }
 
 function setModeToPreference() {
-    localStorage.setItem('darkmode', null);
+    localStorage.setItem('mode', "null");
     document.getElementById("background").classList.remove("light-mode");
     document.getElementById("background").classList.remove("dark-mode");
 }
 
 function toggleMode() {
-    darkmode = localStorage.getItem('darkmode');
+    mode = localStorage.getItem('mode');
     console.log("Clicked Button");
-    console.log(darkmode);
-    if (darkmode === null) { 
+    console.log(mode);
+    if (mode === "null") { 
+        console.log("It's null");
         // Get the user's preferred color scheme
         const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
         
+        // Override the opposite color
         if (darkModeQuery.matches) {
-            disableDarkmode();
+            console.log("Switching to light-mode");
+            enableLightmode();
         } else {
+            console.log("Switching to dark-mode");
             enableDarkmode();
         }
     } else {
-        let m_class = document.getElementById("background").className;
+        console.log("It's not null");
         const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
         
-        if (darkmode === "active") {
+        if (mode === "dark") {
             // Set to light mode
             if (darkModeQuery.matches) {
                 // Preferences is dark
-                disableDarkmode();
+                enableLightmode();
             } else {
                 // Preferences is light
                 setModeToPreference();
