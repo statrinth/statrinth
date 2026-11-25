@@ -47,3 +47,17 @@ function updateVersion(mysqli $conn, array $intake_data)
     $stmt->bind_param("sssssi", $intake_data['id'], $intake_data['name'], $intake_data['type'], $intake_data['project_id'], $intake_data['game_version'], $intake_data['discontinued']);
     if ($stmt->execute()) $stmt->close();
 }
+
+function deleteVersion(mysqli $conn, string $version_id)
+{
+    $stmt = $conn->prepare("DELETE FROM versions WHERE version_id = ?");
+    $stmt->bind_param("s", $version_id);
+    if ($stmt->execute()) $stmt->close();
+}
+
+function deleteProjectVersions(mysqli $conn, string $project_id)
+{
+    $stmt = $conn->prepare("DELETE FROM versions WHERE project_id = ?");
+    $stmt->bind_param("s", $project_id);
+    if ($stmt->execute()) $stmt->close();
+}

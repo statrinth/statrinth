@@ -10,7 +10,7 @@ require_once '../../private_html/version.php';
 $conn = new mysqli($servername, $username, $password, $dbname);
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
 
-$skip_rows = 0;
+$skip_rows = 1;
 $limit = 100;
 
 // Get projects in the database
@@ -57,6 +57,20 @@ $estimated_time = ($rows - $skip_rows) * 10; // 10 seconds per batch
                     'header' => "Content-Type: application/json\r\n"
                 ]
             ]));
+
+            if ($response === false) {
+                $http_response_code = http_response_code();
+                if ($http_response_code == 404) {
+                    echo "Project not found (404). Deleting from database.\n";
+                    deleteProjectVersions($conn, $project['project_id']);
+                    deleteProject($conn, $project['project_id']);
+                    continue;
+                } else {
+                    echo "Error fetching data. HTTP response code: $http_response_code. Skipping.\n";
+                    continue;
+                }
+            }
+
             $data = json_decode($response, true);
 
             if (isset($data['error'])) {
