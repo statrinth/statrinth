@@ -3,7 +3,7 @@ let mode = localStorage.getItem('mode');
 if (mode !== null) {
     if (mode === "dark") {
         enableDarkmode();
-    } else {
+    } else if (mode == "light") {
         enableLightmode();
     }
 }
