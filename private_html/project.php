@@ -2,7 +2,6 @@
 
 function allProjects(mysqli $conn, int $skip = 0, int $limit = PHP_INT_MAX): ?array
 {
-    if ($skip > $limit) return null;
     $stmt = $conn->prepare("SELECT * FROM projects LIMIT ?, ?");
     $stmt->bind_param("ii", $skip, $limit);
     if (!$stmt->execute()) return null;
