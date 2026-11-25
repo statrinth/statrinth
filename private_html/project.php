@@ -36,3 +36,10 @@ function updateProject(mysqli $conn, array $intake_data)
     $stmt->bind_param("sssi", $intake_data['id'], $intake_data['name'], $intake_data['slug'], $intake_data['downloads']);
     if ($stmt->execute()) $stmt->close();
 }
+
+function deleteProject(mysqli $conn, string $project_id)
+{
+    $stmt = $conn->prepare("DELETE FROM projects WHERE project_id = ?");
+    $stmt->bind_param("s", $project_id);
+    if ($stmt->execute()) $stmt->close();
+}

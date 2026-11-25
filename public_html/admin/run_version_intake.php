@@ -57,6 +57,20 @@ $estimated_time = ($rows - $skip_rows) * 10; // 10 seconds per batch
                     'header' => "Content-Type: application/json\r\n"
                 ]
             ]));
+
+            if ($response === false) {
+                $http_response_code = http_response_code();
+                if ($http_response_code == 404) {
+                    echo "Project not found (404). Deleting from database.\n";
+                    deleteProjectVersions($conn, $project['project_id']);
+                    deleteProject($conn, $project['project_id']);
+                    continue;
+                } else {
+                    echo "Error fetching data. HTTP response code: $http_response_code. Skipping.\n";
+                    continue;
+                }
+            }
+
             $data = json_decode($response, true);
 
             if (isset($data['error'])) {
