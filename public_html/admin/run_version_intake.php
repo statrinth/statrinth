@@ -10,7 +10,7 @@ require_once '../../private_html/version.php';
 $conn = new mysqli($servername, $username, $password, $dbname);
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
 
-$skip_rows = 0;
+$skip_rows = 1;
 $limit = 100;
 
 // Get projects in the database
