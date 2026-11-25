@@ -30,7 +30,7 @@ for ($i = $skip_rows; $i < $runs; $i++) {
 
         echo "Processing project: " . $project['project_name'] . " (ID: " . $project['project_id'] . ")... ";
 
-        $response = file_get_contents('https://api.modrinth.com/v2/project/' . $project['project_id'] . '/version', false, stream_context_create([
+        $response = @file_get_contents('https://api.modrinth.com/v2/project/' . $project['project_id'] . '/version', false, stream_context_create([
             'http' => [
                 'method' => 'GET',
                 'header' => "Content-Type: application/json\r\n"
@@ -38,14 +38,18 @@ for ($i = $skip_rows; $i < $runs; $i++) {
         ]));
 
         if ($response === false) {
-            $http_response_code = http_response_code();
-            if ($http_response_code == 404) {
+            $upstream_status = 0;
+            foreach ($http_response_header ?? [] as $header) {
+                if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $upstream_status = (int) $matches[1];
+            }
+
+            if ($upstream_status === 404) {
                 echo "Project not found (404). Deleting from database.\n";
                 deleteProjectVersions($conn, $project['project_id']);
                 deleteProject($conn, $project['project_id']);
                 continue;
             } else {
-                echo "Error fetching data. HTTP response code: $http_response_code. Skipping.\n";
+                echo "Error fetching data. HTTP response code: $upstream_status. Skipping.\n";
                 continue;
             }
         }
