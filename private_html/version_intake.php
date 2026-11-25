@@ -28,9 +28,9 @@ for ($i = $skip_rows; $i < $runs; $i++) {
     for ($j = 0; $j < count($projects); $j++) {
         $project = $projects[$j];
 
-        echo "Processing project: " . $project['name'] . " (ID: " . $project['id'] . ")... ";
+        echo "Processing project: " . $project['project_name'] . " (ID: " . $project['project_id'] . ")... ";
 
-        $response = file_get_contents('https://api.modrinth.com/v2/project/' . $project['id'] . '/version', false, stream_context_create([
+        $response = file_get_contents('https://api.modrinth.com/v2/project/' . $project['project_id'] . '/version', false, stream_context_create([
             'http' => [
                 'method' => 'GET',
                 'header' => "Content-Type: application/json\r\n"
@@ -49,8 +49,8 @@ for ($i = $skip_rows; $i < $runs; $i++) {
             $intake_data = [
                 'id' => $version['id'],
                 'name' => $version['name'],
-                'type' => $version['type'],
-                'project_id' => $project['id'],
+                'type' => $version['version_type'],
+                'project_id' => $project['project_id'],
                 'game_version' => end($version['game_versions']),
                 'discontinued' => 0
             ];
