@@ -19,7 +19,7 @@
 			"type": "string"
 		},
 		"version_type": {
-			"type": "integer"
+			"type": "string"
 		}
 	},
 	"required": ["version_id", "project_id", "version_name"]

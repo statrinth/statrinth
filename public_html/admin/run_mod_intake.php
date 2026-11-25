@@ -21,7 +21,7 @@ $data = json_decode($response, true);
 // Calculate runs based on total hits and batch size (100)
 $total_hits = $data['total_hits'];
 $runs = ceil($total_hits / 100);
-$skip_pages = 200; // Finished 200 pages on 11/5/26 2:23PM
+$skip_pages = 420; // Finished 200 pages on 11/5/26 2:23PM
 $estimated_time = ($runs - $skip_pages) * 10; // 10 seconds per batch
 ?>
 <!DOCTYPE html>
