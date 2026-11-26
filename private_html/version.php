@@ -67,6 +67,36 @@ function updateVersion(mysqli $conn, array $intake_data)
     if ($stmt->execute()) $stmt->close();
 }
 
+function updateVersions(mysqli $conn, array $intake_data): bool
+{
+    foreach (array_chunk($intake_data, 100) as $batch) {
+        $placeholders = implode(', ', array_fill(0, count($batch), '(?, ?, ?, ?, ?, ?)'));
+        $stmt = $conn->prepare("INSERT INTO versions (version_id, version_name, version_type, project_id, game_version, discontinued) VALUES $placeholders ON DUPLICATE KEY UPDATE version_name = VALUES(version_name), version_type = VALUES(version_type), project_id = VALUES(project_id), game_version = VALUES(game_version), discontinued = VALUES(discontinued)");
+        if ($stmt === false) return false;
+
+        $params = [];
+        foreach ($batch as $version) {
+            $params[] = $version['id'];
+            $params[] = $version['name'];
+            $params[] = $version['type'];
+            $params[] = $version['project_id'];
+            $params[] = $version['game_version'];
+            $params[] = $version['discontinued'];
+        }
+
+        $bind_params = [str_repeat('sssssi', count($batch))];
+        foreach ($params as $index => $value) {
+            $bind_params[] = &$params[$index];
+        }
+
+        $success = call_user_func_array([$stmt, 'bind_param'], $bind_params) && $stmt->execute();
+        $stmt->close();
+        if (!$success) return false;
+    }
+
+    return true;
+}
+
 function deleteVersion(mysqli $conn, string $version_id)
 {
     $stmt = $conn->prepare("DELETE FROM versions WHERE version_id = ?");

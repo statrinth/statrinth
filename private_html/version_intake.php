@@ -68,10 +68,11 @@ for ($i = $skip_batches; $i < $batches; $i++) {
             continue;
         }
 
+        $versions_to_update = [];
         for ($k = 0; $k < count($data); $k++) {
             $version = $data[$k];
 
-            $intake_data = [
+            $versions_to_update[] = [
                 'id' => $version['id'],
                 'name' => $version['name'],
                 'type' => $version['version_type'],
@@ -79,9 +80,8 @@ for ($i = $skip_batches; $i < $batches; $i++) {
                 'game_version' => end($version['game_versions']),
                 'discontinued' => 0
             ];
-
-            updateVersion($conn, $intake_data);
         }
+        updateVersions($conn, $versions_to_update);
         sleep(1);
 
         echo "Done.\n";
