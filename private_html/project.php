@@ -11,6 +11,16 @@ function allProjects(mysqli $conn, int $skip = 0, int $limit = PHP_INT_MAX): ?ar
     return $projects;
 }
 
+function numberOfProjects(mysqli $conn): ?int
+{
+    $stmt = $conn->prepare("SELECT COUNT(*) AS count FROM projects");
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $count = $result->fetch_assoc()['count'];
+    $stmt->close();
+    return (int) $count;
+}
+
 function findProject(mysqli $conn, string $project_id): ?array
 {
     $stmt = $conn->prepare("SELECT * FROM projects WHERE project_id = ? OR project_slug = ?");

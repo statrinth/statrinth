@@ -11,6 +11,26 @@ function allVersions(mysqli $conn, int $skip = 0, int $limit = PHP_INT_MAX): ?ar
     return $versions;
 }
 
+function numberOfVersions(mysqli $conn): ?int
+{
+    $stmt = $conn->prepare("SELECT COUNT(*) AS count FROM versions");
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $count = $result->fetch_assoc()['count'];
+    $stmt->close();
+    return (int) $count;
+}
+
+function numberOfProjectsThatHaveVersions(mysqli $conn): ?int
+{
+    $stmt = $conn->prepare("SELECT COUNT(DISTINCT project_id) AS count FROM versions");
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $count = $result->fetch_assoc()['count'];
+    $stmt->close();
+    return (int) $count;
+}
+
 function findProjectVersions(mysqli $conn, string $project_id): ?array
 {
     $stmt = $conn->prepare("SELECT * FROM versions WHERE project_id = ?");

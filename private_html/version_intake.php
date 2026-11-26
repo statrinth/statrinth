@@ -6,24 +6,31 @@ require_once 'version.php';
 $conn = new mysqli($servername, $username, $password, $dbname);
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
 
-$skip_rows = 2;
+$numberOfProjects = numberOfProjects($conn);
+$numberOfProjectsThatHaveVersions = numberOfProjectsThatHaveVersions($conn);
 $limit = 100;
+$skip_batches = floor($numberOfProjectsThatHaveVersions / $limit);
 
 // Get projects in the database
 $projects = allProjects($conn);
-$rows = count($projects);
-$runs = ceil(($rows - $skip_rows) / $limit);
-$estimated_time = ($rows - $skip_rows) * 10; // 10 seconds per batch
+$batches = ceil(($numberOfProjects - $numberOfProjectsThatHaveVersions) / $limit);
+$estimated_time = $batches * 900; // 900 seconds per batch
+
+$days = intdiv($estimated_time, 86400);
+$hours = intdiv($estimated_time % 86400, 3600);
+$minutes = intdiv($estimated_time % 3600, 60);
+$seconds = $estimated_time % 60;
 
 echo "Starting data intake process.\n";
-echo "Skipping first $skip_rows rows with limit $limit.\n";
-echo "Total runs: $runs\n";
-echo "Estimated time remaining: $estimated_time seconds\n";
+echo "Skipping first $skip_batches batches with limit $limit projects per batch.\n";
+echo "Total batches: $batches\n";
+echo "Estimated time remaining: $estimated_time seconds ({$days} days, {$hours} hours, {$minutes} minutes, {$seconds} seconds)\n";
 
-for ($i = $skip_rows; $i < $runs; $i++) {
-    echo "Processing batch " . $i + 1 . " of " . $runs . "\n";
+for ($i = $skip_batches; $i < $batches; $i++) {
+    echo "Processing batch " . $i + 1 . " of " . $batches . "\n";
 
     $projects = allProjects($conn, $i * 100, $limit);
+    $time = microtime(true);
 
     for ($j = 0; $j < count($projects); $j++) {
         $project = $projects[$j];
@@ -75,11 +82,13 @@ for ($i = $skip_rows; $i < $runs; $i++) {
 
             updateVersion($conn, $intake_data);
         }
-
         sleep(1);
 
         echo "Done.\n";
     }
+
+    $time = microtime(true) - $time;
+    echo "Batch time taken: $time seconds\n";
 }
 
 $conn->close();
