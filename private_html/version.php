@@ -67,6 +67,99 @@ function updateVersion(mysqli $conn, array $intake_data)
     if ($stmt->execute()) $stmt->close();
 }
 
+function openProjectVersionStream(string $project_id): array
+{
+    $stream = @fopen('https://api.modrinth.com/v2/project/' . $project_id . '/version', 'r', false, stream_context_create([
+        'http' => [
+            'method' => 'GET',
+            'header' => "Content-Type: application/json\r\n",
+            'ignore_errors' => true
+        ]
+    ]));
+
+    if ($stream === false) return ['stream' => false, 'status' => 0];
+
+    $metadata = stream_get_meta_data($stream);
+    $status = 0;
+    foreach ($metadata['wrapper_data'] ?? [] as $header) {
+        if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $status = (int) $matches[1];
+    }
+
+    return ['stream' => $stream, 'status' => $status];
+}
+
+function streamProjectVersionObjects($stream)
+{
+    $inside_array = false;
+    $top_level_object = false;
+    $object_depth = 0;
+    $inside_string = false;
+    $escaped = false;
+    $object_json = '';
+
+    while (!feof($stream)) {
+        $chunk = fread($stream, 8192);
+        if ($chunk === false || $chunk === '') break;
+
+        for ($i = 0, $length = strlen($chunk); $i < $length; $i++) {
+            $character = $chunk[$i];
+
+            if ($object_depth === 0) {
+                if (!$inside_array && !$top_level_object) {
+                    if (ctype_space($character)) continue;
+                    if ($character === '[') {
+                        $inside_array = true;
+                        continue;
+                    }
+                    if ($character === '{') {
+                        $top_level_object = true;
+                        $object_depth = 1;
+                        $object_json = '{';
+                        continue;
+                    }
+                    return;
+                }
+
+                if ($inside_array) {
+                    if (ctype_space($character) || $character === ',') continue;
+                    if ($character === ']') return;
+                    if ($character === '{') {
+                        $object_depth = 1;
+                        $object_json = '{';
+                    }
+                    continue;
+                }
+            }
+
+            $object_json .= $character;
+
+            if ($inside_string) {
+                if ($escaped) {
+                    $escaped = false;
+                } elseif ($character === '\\') {
+                    $escaped = true;
+                } elseif ($character === '"') {
+                    $inside_string = false;
+                }
+                continue;
+            }
+
+            if ($character === '"') {
+                $inside_string = true;
+            } elseif ($character === '{') {
+                $object_depth++;
+            } elseif ($character === '}') {
+                $object_depth--;
+                if ($object_depth === 0) {
+                    yield json_decode($object_json, true);
+                    if ($top_level_object) return;
+                    $object_json = '';
+                }
+            }
+        }
+    }
+}
+
 function updateVersions(mysqli $conn, array $intake_data): bool
 {
     foreach (array_chunk($intake_data, 100) as $batch) {
