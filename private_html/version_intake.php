@@ -27,62 +27,105 @@ echo "Estimated time remaining: $estimated_time seconds ({$days} days, {$hours} 
 for ($i = $skip_batches; $i < $batches; $i++) {
     echo "Processing batch " . $i + 1 . " of " . $batches . "\n";
 
-    $projects = allProjects($conn, $i * 100, $limit);
     $time = microtime(true);
-
-    for ($j = 0; $j < count($projects); $j++) {
-        $project = $projects[$j];
-
-        echo "Processing project: " . $project['project_name'] . " (ID: " . $project['project_id'] . ")... ";
-
-        $version_response = openProjectVersionStream($project['project_id']);
-        $version_stream = $version_response['stream'];
-        $upstream_status = $version_response['status'];
-
-        if ($version_stream === false || $upstream_status < 200 || $upstream_status >= 300) {
-            if (is_resource($version_stream)) fclose($version_stream);
-            if ($upstream_status === 404) {
-                echo "Project not found (404). Deleting from database.\n";
-                deleteProjectVersions($conn, $project['project_id']);
-                deleteProject($conn, $project['project_id']);
-                continue;
-            } else {
-                echo "Error fetching data. HTTP response code: $upstream_status. Skipping.\n";
-                continue;
-            }
-        }
-
-        $versions_to_update = [];
-        $api_error = false;
-        foreach (streamProjectVersionObjects($version_stream) as $version) {
-            if (isset($version['error'])) {
-                echo "Error fetching data: " . $version['error'] . "\n";
-                $api_error = true;
-                break;
-            }
-            $versions_to_update[] = [
-                'id' => $version['id'],
-                'name' => $version['name'],
-                'type' => $version['version_type'],
-                'project_id' => $project['project_id'],
-                'game_version' => end($version['game_versions']),
-                'discontinued' => 0
-            ];
-
-            if (count($versions_to_update) === 100) {
-                updateVersions($conn, $versions_to_update);
-                $versions_to_update = [];
-            }
-        }
-        if (!$api_error && $versions_to_update) updateVersions($conn, $versions_to_update);
-        fclose($version_stream);
-        sleep(1);
-
-        echo "Done.\n";
+    $projects = allProjects($conn, $i * $limit, $limit);
+    if ($projects === null) {
+        echo "Unable to read project batch. Skipping.\n";
+        continue;
     }
 
-    $time = microtime(true) - $time;
-    echo "Batch time taken: $time seconds\n";
+    $project_ids = array_column($projects, 'project_id');
+    $projects_response = openProjectsStream($project_ids);
+    $projects_stream = $projects_response['stream'];
+    $upstream_status = $projects_response['status'];
+    if ($projects_stream === false || $upstream_status < 200 || $upstream_status >= 300) {
+        if (is_resource($projects_stream)) fclose($projects_stream);
+        echo "Error fetching project batch. HTTP response code: $upstream_status. Skipping.\n";
+        continue;
+    }
+
+    $projects_json = stream_get_contents($projects_stream);
+    fclose($projects_stream);
+    sleep(1);
+    $remote_projects = json_decode($projects_json, true);
+    if (!is_array($remote_projects) || !array_is_list($remote_projects)) {
+        echo "Invalid remote project response. Skipping batch.\n";
+        continue;
+    }
+
+    $remote_projects_by_id = [];
+    foreach ($remote_projects as $remote_project) {
+        if (isset($remote_project['id'])) $remote_projects_by_id[$remote_project['id']] = $remote_project;
+    }
+
+    $missing_project_ids = [];
+    $expected_version_ids_by_project = [];
+    $version_ids = [];
+    foreach ($projects as $project) {
+        $project_id = $project['project_id'];
+        if (!isset($remote_projects_by_id[$project_id])) {
+            echo "Project not found: {$project['project_name']} ($project_id).\n";
+            $missing_project_ids[] = $project_id;
+            continue;
+        }
+
+        $remote_version_ids = $remote_projects_by_id[$project_id]['versions'] ?? null;
+        if (!is_array($remote_version_ids)) {
+            echo "Invalid version ID list for {$project['project_name']} ($project_id). Skipping project.\n";
+            continue;
+        }
+
+        $expected_version_ids_by_project[$project_id] = array_values(array_unique(array_filter($remote_version_ids, 'is_string')));
+        $version_ids = array_merge($version_ids, $expected_version_ids_by_project[$project_id]);
+    }
+
+    $fetch_result = fetchVersionIntakeData($version_ids);
+    if ($fetch_result['error'] !== null) {
+        echo "Error fetching bulk versions: {$fetch_result['error']}. Skipping batch.\n";
+        continue;
+    }
+
+    $requested_version_ids = array_fill_keys($version_ids, true);
+    $versions_by_project = [];
+    foreach ($fetch_result['versions'] as $version) {
+        if (!isset($requested_version_ids[$version['id']]) || !isset($expected_version_ids_by_project[$version['project_id']])) continue;
+        $versions_by_project[$version['project_id']][$version['id']] = $version;
+    }
+
+    $versions_to_update = [];
+    foreach ($expected_version_ids_by_project as $project_id => $expected_ids) {
+        $project_versions = $versions_by_project[$project_id] ?? [];
+        if (count($project_versions) !== count($expected_ids)) {
+            echo "Fetched " . count($project_versions) . " of " . count($expected_ids) . " versions for {$project_id}; skipping incomplete project.\n";
+            continue;
+        }
+        $versions_to_update = array_merge($versions_to_update, array_values($project_versions));
+        echo "Fetched " . count($expected_ids) . " versions for {$project_id}.\n";
+    }
+
+    if (!$missing_project_ids && !$versions_to_update) {
+        echo "No database changes needed.\n";
+        continue;
+    }
+
+    if (!$conn->begin_transaction()) {
+        echo "Could not start database transaction. Skipping batch.\n";
+        continue;
+    }
+
+    foreach ($missing_project_ids as $project_id) {
+        deleteProjectVersions($conn, $project_id);
+        deleteProject($conn, $project_id);
+    }
+
+    if (updateVersions($conn, $versions_to_update) && $conn->commit()) {
+        echo "Batch intake completed.\n";
+    } else {
+        $conn->rollback();
+        echo "Database intake failed; changes rolled back.\n";
+    }
+
+    echo "Batch time taken: " . (microtime(true) - $time) . " seconds\n";
 }
 
 $conn->close();

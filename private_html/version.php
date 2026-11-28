@@ -106,11 +106,8 @@ function updateVersion(mysqli $conn, array $intake_data)
     if ($stmt->execute()) $stmt->close();
 }
 
-function openProjectVersionStream(string $project_id, ?int $limit = null, int $offset = 0): array
+function openModrinthStream(string $url): array
 {
-    $url = 'https://api.modrinth.com/v2/project/' . $project_id . '/version';
-    if ($limit !== null) $url .= '?limit=' . $limit . '&offset=' . $offset;
-
     $stream = @fopen($url, 'r', false, stream_context_create([
         'http' => [
             'method' => 'GET',
@@ -130,6 +127,13 @@ function openProjectVersionStream(string $project_id, ?int $limit = null, int $o
     return ['stream' => $stream, 'status' => $status];
 }
 
+function openProjectVersionStream(string $project_id, ?int $limit = null, int $offset = 0): array
+{
+    $url = 'https://api.modrinth.com/v2/project/' . $project_id . '/version';
+    if ($limit !== null) $url .= '?limit=' . $limit . '&offset=' . $offset;
+    return openModrinthStream($url);
+}
+
 function openProjectsStream(array $project_ids): array
 {
     if (!$project_ids || count($project_ids) > 100) return ['stream' => false, 'status' => 0];
@@ -138,23 +142,59 @@ function openProjectsStream(array $project_ids): array
     if ($encoded_ids === false) return ['stream' => false, 'status' => 0];
 
     $url = 'https://api.modrinth.com/v2/projects?ids=' . rawurlencode($encoded_ids);
-    $stream = @fopen($url, 'r', false, stream_context_create([
-        'http' => [
-            'method' => 'GET',
-            'header' => "User-Agent: Statrinth/1.0\r\nContent-Type: application/json\r\n",
-            'ignore_errors' => true
-        ]
-    ]));
+    return openModrinthStream($url);
+}
 
-    if ($stream === false) return ['stream' => false, 'status' => 0];
+function openVersionsStream(array $version_ids): array
+{
+    if (!$version_ids || count($version_ids) > 100) return ['stream' => false, 'status' => 0];
 
-    $metadata = stream_get_meta_data($stream);
-    $status = 0;
-    foreach ($metadata['wrapper_data'] ?? [] as $header) {
-        if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $status = (int) $matches[1];
+    $encoded_ids = json_encode(array_values($version_ids));
+    if ($encoded_ids === false) return ['stream' => false, 'status' => 0];
+
+    $url = 'https://api.modrinth.com/v2/versions?ids=' . rawurlencode($encoded_ids);
+    return openModrinthStream($url);
+}
+
+function fetchVersionIntakeData(array $version_ids): array
+{
+    $version_ids = array_values(array_unique($version_ids));
+    $version_batches = array_chunk($version_ids, 100);
+    $versions = [];
+
+    foreach ($version_batches as $batch_index => $batch) {
+        $response = openVersionsStream($batch);
+        $stream = $response['stream'];
+        $status = $response['status'];
+        if ($stream === false || $status < 200 || $status >= 300) {
+            if (is_resource($stream)) fclose($stream);
+            return ['versions' => null, 'error' => "HTTP response code: $status"];
+        }
+
+        $api_error = null;
+        foreach (streamProjectVersionObjects($stream) as $version) {
+            if (!is_array($version) || isset($version['error']) || !isset($version['id'], $version['project_id'], $version['name'], $version['version_type'])) {
+                $api_error = is_array($version) && isset($version['error']) ? $version['error'] : 'Invalid version data';
+                break;
+            }
+
+            $game_versions = $version['game_versions'] ?? [];
+            $versions[] = [
+                'id' => $version['id'],
+                'name' => $version['name'],
+                'type' => $version['version_type'],
+                'project_id' => $version['project_id'],
+                'game_version' => is_array($game_versions) && $game_versions ? end($game_versions) : null,
+                'discontinued' => 0
+            ];
+        }
+        fclose($stream);
+
+        if ($api_error !== null) return ['versions' => null, 'error' => $api_error];
+        if ($batch_index < count($version_batches) - 1) sleep(1);
     }
 
-    return ['stream' => $stream, 'status' => $status];
+    return ['versions' => $versions, 'error' => null];
 }
 
 function streamProjectVersionObjects($stream)

@@ -7,7 +7,6 @@ $conn = new mysqli($servername, $username, $password, $dbname);
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error . "\n");
 
 $project_batch_size = 100;
-$version_page_size = 100;
 $number_of_projects = numberOfProjects($conn);
 if ($number_of_projects === null) die("Unable to count projects.\n");
 
@@ -54,6 +53,8 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
         }
     }
 
+    $projects_to_sync = [];
+    $version_ids = [];
     foreach ($projects as $project) {
         $project_id = $project['project_id'];
         if (!isset($remote_projects_by_id[$project_id])) {
@@ -69,69 +70,47 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
             continue;
         }
 
-        $remote_versions = [];
-        $versions_fetched = 0;
-        $offset = 0;
-        $api_error = null;
+        $expected_version_ids = array_values(array_unique(array_filter($remote_projects_by_id[$project_id]['versions'], 'is_string')));
+        $projects_to_sync[$project_id] = [
+            'project' => $project,
+            'version_ids' => $expected_version_ids
+        ];
+        $version_ids = array_merge($version_ids, $expected_version_ids);
+    }
 
-        do {
-            $version_response = openProjectVersionStream($project_id, $version_page_size, $offset);
-            $version_stream = $version_response['stream'];
-            $upstream_status = $version_response['status'];
+    if (!$projects_to_sync) continue;
 
-            if ($version_stream === false || $upstream_status < 200 || $upstream_status >= 300) {
-                if (is_resource($version_stream)) fclose($version_stream);
-                $api_error = "HTTP response code: $upstream_status";
-                break;
-            }
+    $fetch_result = fetchVersionIntakeData($version_ids);
+    if ($fetch_result['error'] !== null) {
+        echo "Could not fetch bulk version details: {$fetch_result['error']}. Skipping batch sync.\n";
+        continue;
+    }
 
-            $page_count = 0;
-            foreach (streamProjectVersionObjects($version_stream) as $version) {
-                if (!is_array($version) || isset($version['error']) || !isset($version['id'], $version['name'], $version['version_type'])) {
-                    $api_error = is_array($version) && isset($version['error']) ? $version['error'] : 'Invalid version data';
-                    break;
-                }
+    $requested_version_ids = array_fill_keys($version_ids, true);
+    $versions_by_project = [];
+    foreach ($fetch_result['versions'] as $version) {
+        if (!isset($requested_version_ids[$version['id']]) || !isset($projects_to_sync[$version['project_id']])) continue;
+        $versions_by_project[$version['project_id']][$version['id']] = $version;
+    }
 
-                $game_versions = $version['game_versions'] ?? [];
-                $remote_versions[] = [
-                    'id' => $version['id'],
-                    'name' => $version['name'],
-                    'type' => $version['version_type'],
-                    'project_id' => $project_id,
-                    'game_version' => is_array($game_versions) && $game_versions ? end($game_versions) : null,
-                    'discontinued' => 0
-                ];
-                $versions_fetched++;
-                $page_count++;
-            }
-            fclose($version_stream);
-
-            sleep(1);
-            if ($api_error !== null || $page_count < $version_page_size) break;
-
-            $offset += $page_count;
-        } while (true);
-
-        if ($api_error !== null) {
-            echo "Could not fetch all remote versions for {$project['project_name']} ($project_id): $api_error. Skipping.\n";
-            continue;
-        }
-
-        if ($versions_fetched !== $remote_count) {
-            echo "Fetched $versions_fetched of $remote_count remote versions. Skipping incomplete sync.\n";
+    foreach ($projects_to_sync as $project_id => $project_data) {
+        $expected_count = count($project_data['version_ids']);
+        $project_versions = $versions_by_project[$project_id] ?? [];
+        if (count($project_versions) !== $expected_count) {
+            echo "Fetched " . count($project_versions) . " of $expected_count versions for {$project_data['project']['project_name']} ($project_id). Skipping incomplete sync.\n";
             continue;
         }
 
         if (!$conn->begin_transaction()) {
-            echo "Could not start database transaction. Skipping.\n";
+            echo "Could not start database transaction for $project_id. Skipping.\n";
             continue;
         }
 
-        if (updateVersions($conn, $remote_versions) && $conn->commit()) {
-            echo "Synced $remote_count remote versions.\n";
+        if (updateVersions($conn, array_values($project_versions)) && $conn->commit()) {
+            echo "Synced $expected_count remote versions for {$project_data['project']['project_name']} ($project_id).\n";
         } else {
             $conn->rollback();
-            echo "Database sync failed; changes rolled back.\n";
+            echo "Database sync failed for $project_id; changes rolled back.\n";
         }
     }
 }
