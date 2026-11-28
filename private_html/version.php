@@ -42,6 +42,45 @@ function findProjectVersions(mysqli $conn, string $project_id): ?array
     return $versions;
 }
 
+function numberOfProjectVersions(mysqli $conn, string $project_id): ?int
+{
+    $stmt = $conn->prepare("SELECT COUNT(*) AS count FROM versions WHERE project_id = ?");
+    $stmt->bind_param("s", $project_id);
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $count = $result->fetch_assoc()['count'];
+    $stmt->close();
+    return (int) $count;
+}
+
+function numberOfProjectVersionsByProjectIds(mysqli $conn, array $project_ids): ?array
+{
+    $project_ids = array_values($project_ids);
+    $counts = array_fill_keys($project_ids, 0);
+    if (!$project_ids) return $counts;
+
+    $placeholders = implode(', ', array_fill(0, count($project_ids), '?'));
+    $stmt = $conn->prepare("SELECT project_id, COUNT(*) AS count FROM versions WHERE project_id IN ($placeholders) GROUP BY project_id");
+    if ($stmt === false) return null;
+
+    $bind_params = [str_repeat('s', count($project_ids))];
+    foreach ($project_ids as $index => $project_id) {
+        $bind_params[] = &$project_ids[$index];
+    }
+
+    if (!call_user_func_array([$stmt, 'bind_param'], $bind_params) || !$stmt->execute()) {
+        $stmt->close();
+        return null;
+    }
+
+    $result = $stmt->get_result();
+    while ($row = $result->fetch_assoc()) {
+        $counts[$row['project_id']] = (int) $row['count'];
+    }
+    $stmt->close();
+    return $counts;
+}
+
 function findVersion(mysqli $conn, string $version_id): ?array
 {
     $stmt = $conn->prepare("SELECT * FROM versions WHERE version_id = ? OR version_slug = ?");
@@ -67,12 +106,42 @@ function updateVersion(mysqli $conn, array $intake_data)
     if ($stmt->execute()) $stmt->close();
 }
 
-function openProjectVersionStream(string $project_id): array
+function openProjectVersionStream(string $project_id, ?int $limit = null, int $offset = 0): array
 {
-    $stream = @fopen('https://api.modrinth.com/v2/project/' . $project_id . '/version', 'r', false, stream_context_create([
+    $url = 'https://api.modrinth.com/v2/project/' . $project_id . '/version';
+    if ($limit !== null) $url .= '?limit=' . $limit . '&offset=' . $offset;
+
+    $stream = @fopen($url, 'r', false, stream_context_create([
         'http' => [
             'method' => 'GET',
-            'header' => "Content-Type: application/json\r\n",
+            'header' => "User-Agent: Statrinth/1.0\r\nContent-Type: application/json\r\n",
+            'ignore_errors' => true
+        ]
+    ]));
+
+    if ($stream === false) return ['stream' => false, 'status' => 0];
+
+    $metadata = stream_get_meta_data($stream);
+    $status = 0;
+    foreach ($metadata['wrapper_data'] ?? [] as $header) {
+        if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $status = (int) $matches[1];
+    }
+
+    return ['stream' => $stream, 'status' => $status];
+}
+
+function openProjectsStream(array $project_ids): array
+{
+    if (!$project_ids || count($project_ids) > 100) return ['stream' => false, 'status' => 0];
+
+    $encoded_ids = json_encode(array_values($project_ids));
+    if ($encoded_ids === false) return ['stream' => false, 'status' => 0];
+
+    $url = 'https://api.modrinth.com/v2/projects?ids=' . rawurlencode($encoded_ids);
+    $stream = @fopen($url, 'r', false, stream_context_create([
+        'http' => [
+            'method' => 'GET',
+            'header' => "User-Agent: Statrinth/1.0\r\nContent-Type: application/json\r\n",
             'ignore_errors' => true
         ]
     ]));
