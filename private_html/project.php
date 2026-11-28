@@ -46,6 +46,34 @@ function updateProject(mysqli $conn, array $intake_data)
     if ($stmt->execute()) $stmt->close();
 }
 
+function updateProjects(mysqli $conn, array $intake_data): bool
+{
+    foreach (array_chunk($intake_data, 100) as $batch) {
+        $placeholders = implode(', ', array_fill(0, count($batch), '(?, ?, ?, ?)'));
+        $stmt = $conn->prepare("INSERT INTO projects (project_id, project_name, project_slug, downloads) VALUES $placeholders ON DUPLICATE KEY UPDATE project_name = VALUES(project_name), project_slug = VALUES(project_slug), downloads = VALUES(downloads)");
+        if ($stmt === false) return false;
+
+        $params = [];
+        foreach ($batch as $project) {
+            $params[] = $project['id'];
+            $params[] = $project['name'];
+            $params[] = $project['slug'];
+            $params[] = $project['downloads'];
+        }
+
+        $bind_params = [str_repeat('sssi', count($batch))];
+        foreach ($params as $index => $value) {
+            $bind_params[] = &$params[$index];
+        }
+
+        $success = call_user_func_array([$stmt, 'bind_param'], $bind_params) && $stmt->execute();
+        $stmt->close();
+        if (!$success) return false;
+    }
+
+    return true;
+}
+
 function deleteProject(mysqli $conn, string $project_id)
 {
     $stmt = $conn->prepare("DELETE FROM projects WHERE project_id = ?");
