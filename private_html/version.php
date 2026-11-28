@@ -81,6 +81,41 @@ function numberOfProjectVersionsByProjectIds(mysqli $conn, array $project_ids): 
     return $counts;
 }
 
+function projectVersionIdsByProjectIds(mysqli $conn, array $project_ids): ?array
+{
+    $project_ids = array_values(array_unique($project_ids));
+    $version_ids = array_fill_keys($project_ids, []);
+    if (!$project_ids) return $version_ids;
+
+    $placeholders = implode(', ', array_fill(0, count($project_ids), '?'));
+    $stmt = $conn->prepare("SELECT project_id, version_id FROM versions WHERE project_id IN ($placeholders)");
+    if ($stmt === false) return null;
+
+    $bind_params = [str_repeat('s', count($project_ids))];
+    foreach ($project_ids as $index => $project_id) {
+        $bind_params[] = &$project_ids[$index];
+    }
+
+    if (!call_user_func_array([$stmt, 'bind_param'], $bind_params) || !$stmt->execute()) {
+        $stmt->close();
+        return null;
+    }
+
+    $result = $stmt->get_result();
+    while ($row = $result->fetch_assoc()) {
+        $version_ids[$row['project_id']][] = $row['version_id'];
+    }
+    $stmt->close();
+
+    foreach ($version_ids as &$project_version_ids) {
+        $project_version_ids = array_values(array_unique($project_version_ids));
+        sort($project_version_ids, SORT_STRING);
+    }
+    unset($project_version_ids);
+
+    return $version_ids;
+}
+
 function findVersion(mysqli $conn, string $version_id): ?array
 {
     $stmt = $conn->prepare("SELECT * FROM versions WHERE version_id = ? OR version_slug = ?");

@@ -23,9 +23,9 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
     echo "Processing batch " . $batch + 1 . " of $number_of_batches.\n";
 
     $project_ids = array_column($projects, 'project_id');
-    $database_counts = numberOfProjectVersionsByProjectIds($conn, $project_ids);
-    if ($database_counts === null) {
-        echo "Unable to count database versions for this batch. Skipping.\n";
+    $database_version_ids = projectVersionIdsByProjectIds($conn, $project_ids);
+    if ($database_version_ids === null) {
+        echo "Unable to read database version IDs for this batch. Skipping.\n";
         continue;
     }
 
@@ -75,20 +75,23 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
             continue;
         }
 
-        $database_count = $database_counts[$project_id] ?? 0;
-        $remote_count = count($remote_projects_by_id[$project_id]['versions']);
-        echo "{$project['project_name']} ($project_id): remote $remote_count, database $database_count. ";
-        if ($remote_count <= $database_count) {
+        $local_version_ids = $database_version_ids[$project_id] ?? [];
+        $remote_version_ids = array_values(array_unique(array_filter($remote_projects_by_id[$project_id]['versions'], 'is_string')));
+        sort($remote_version_ids, SORT_STRING);
+        $new_version_ids = array_values(array_diff($remote_version_ids, $local_version_ids));
+        $removed_version_ids = array_values(array_diff($local_version_ids, $remote_version_ids));
+
+        echo "{$project['project_name']} ($project_id): remote " . count($remote_version_ids) . ", database " . count($local_version_ids) . ", new " . count($new_version_ids) . ", removed " . count($removed_version_ids) . ". ";
+        if (!$new_version_ids && !$removed_version_ids) {
             echo "Already current.\n";
             continue;
         }
 
-        $expected_version_ids = array_values(array_unique(array_filter($remote_projects_by_id[$project_id]['versions'], 'is_string')));
         $projects_to_sync[$project_id] = [
             'project' => $project,
-            'version_ids' => $expected_version_ids
+            'version_ids' => $remote_version_ids
         ];
-        $version_ids = array_merge($version_ids, $expected_version_ids);
+        $version_ids = array_merge($version_ids, $remote_version_ids);
     }
 
     if (!$projects_to_sync) continue;
@@ -119,6 +122,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
             continue;
         }
 
+        deleteProjectVersions($conn, $project_id);
         if (updateVersions($conn, array_values($project_versions)) && $conn->commit()) {
             echo "Synced $expected_count remote versions for {$project_data['project']['project_name']} ($project_id).\n";
         } else {
