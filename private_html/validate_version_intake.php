@@ -58,7 +58,20 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
     foreach ($projects as $project) {
         $project_id = $project['project_id'];
         if (!isset($remote_projects_by_id[$project_id])) {
-            echo "No valid remote project data for {$project['project_name']} ($project_id). Skipping.\n";
+            echo "No valid remote project data for {$project['project_name']} ($project_id). Removing project and versions.\n";
+            if (!$conn->begin_transaction()) {
+                echo "Could not start database transaction for $project_id. Skipping removal.\n";
+                continue;
+            }
+
+            deleteProjectVersions($conn, $project_id);
+            deleteProject($conn, $project_id);
+            if ($conn->commit()) {
+                echo "Removed project and versions for $project_id.\n";
+            } else {
+                $conn->rollback();
+                echo "Could not remove project $project_id; changes rolled back.\n";
+            }
             continue;
         }
 
