@@ -7,8 +7,8 @@
 ### Team Members
 
 - [@faisalnjs](https://github.com/faisalnjs) - Faisal Nageer
-- [@lourencojenna-oss](https://github.com/lourencojenna-oss) - Jenna Lourenco
 - [@JGuyCoder](https://github.com/JGuyCoder) - Josh Pankratz
+- [@lourencojenna-oss](https://github.com/lourencojenna-oss) - Jenna Lourenco
 - [@joasiy](https://github.com/joasiy) - Sophy Joasil
 
 ### Course

@@ -10,7 +10,7 @@ require_once '../../private_html/version.php';
 $conn = new mysqli($servername, $username, $password, $dbname);
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
 
-$skip_rows = 2;
+$skip_rows = 8;
 $limit = 100;
 
 // Get projects in the database
@@ -51,19 +51,12 @@ $estimated_time = ($rows - $skip_rows) * 10; // 10 seconds per batch
 
             echo "Processing project: " . $project['project_name'] . " (ID: " . $project['project_id'] . ")... ";
 
-            $response = @file_get_contents('https://api.modrinth.com/v2/project/' . $project['project_id'] . '/version', false, stream_context_create([
-                'http' => [
-                    'method' => 'GET',
-                    'header' => "Content-Type: application/json\r\n"
-                ]
-            ]));
+            $version_response = openProjectVersionStream($project['project_id']);
+            $version_stream = $version_response['stream'];
+            $upstream_status = $version_response['status'];
 
-            if ($response === false) {
-                $upstream_status = 0;
-                foreach ($http_response_header ?? [] as $header) {
-                    if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $upstream_status = (int) $matches[1];
-                }
-
+            if ($version_stream === false || $upstream_status < 200 || $upstream_status >= 300) {
+                if (is_resource($version_stream)) fclose($version_stream);
                 if ($upstream_status === 404) {
                     echo "Project not found (404). Deleting from database.\n";
                     deleteProjectVersions($conn, $project['project_id']);
@@ -75,17 +68,15 @@ $estimated_time = ($rows - $skip_rows) * 10; // 10 seconds per batch
                 }
             }
 
-            $data = json_decode($response, true);
-
-            if (isset($data['error'])) {
-                echo "Error fetching data: " . $data['error'] . "\n";
-                continue;
-            }
-
-            for ($k = 0; $k < count($data); $k++) {
-                $version = $data[$k];
-
-                $intake_data = [
+            $versions_to_update = [];
+            $api_error = false;
+            foreach (streamProjectVersionObjects($version_stream) as $version) {
+                if (isset($version['error'])) {
+                    echo "Error fetching data: " . $version['error'] . "\n";
+                    $api_error = true;
+                    break;
+                }
+                $versions_to_update[] = [
                     'id' => $version['id'],
                     'name' => $version['name'],
                     'type' => $version['version_type'],
@@ -94,8 +85,13 @@ $estimated_time = ($rows - $skip_rows) * 10; // 10 seconds per batch
                     'discontinued' => 0
                 ];
 
-                updateVersion($conn, $intake_data);
+                if (count($versions_to_update) === 100) {
+                    updateVersions($conn, $versions_to_update);
+                    $versions_to_update = [];
+                }
             }
+            if (!$api_error && $versions_to_update) updateVersions($conn, $versions_to_update);
+            fclose($version_stream);
 
             flush();
             sleep(1);

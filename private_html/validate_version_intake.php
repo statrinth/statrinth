@@ -1,0 +1,136 @@
+<?php
+require_once __DIR__ . '/env.php';
+require_once __DIR__ . '/project.php';
+require_once __DIR__ . '/version.php';
+
+$conn = new mysqli($servername, $username, $password, $dbname);
+if ($conn->connect_error) die("Connection failed: " . $conn->connect_error . "\n");
+
+$project_batch_size = 100;
+$number_of_projects = numberOfProjects($conn);
+if ($number_of_projects === null) die("Unable to count projects.\n");
+
+$number_of_batches = (int) ceil($number_of_projects / $project_batch_size);
+echo "Starting version intake validation for $number_of_projects projects in $number_of_batches batches.\n";
+
+for ($batch = 0; $batch < $number_of_batches; $batch++) {
+    $projects = allProjects($conn, $batch * $project_batch_size, $project_batch_size);
+    if ($projects === null) {
+        echo "Unable to read project batch " . $batch + 1 . ". Skipping.\n";
+        continue;
+    }
+
+    echo "Processing batch " . $batch + 1 . " of $number_of_batches.\n";
+
+    $project_ids = array_column($projects, 'project_id');
+    $database_version_ids = projectVersionIdsByProjectIds($conn, $project_ids);
+    if ($database_version_ids === null) {
+        echo "Unable to read database version IDs for this batch. Skipping.\n";
+        continue;
+    }
+
+    $projects_response = openProjectsStream($project_ids);
+    $projects_stream = $projects_response['stream'];
+    $upstream_status = $projects_response['status'];
+    if ($projects_stream === false || $upstream_status < 200 || $upstream_status >= 300) {
+        if (is_resource($projects_stream)) fclose($projects_stream);
+        echo "Unable to fetch remote projects for this batch. HTTP response code: $upstream_status. Skipping.\n";
+        continue;
+    }
+
+    $projects_json = stream_get_contents($projects_stream);
+    fclose($projects_stream);
+    $remote_projects = json_decode($projects_json, true);
+    if (!is_array($remote_projects) || !array_is_list($remote_projects)) {
+        echo "Invalid remote project response for this batch. Skipping.\n";
+        continue;
+    }
+
+    $remote_projects_by_id = [];
+    foreach ($remote_projects as $remote_project) {
+        if (isset($remote_project['id']) && is_array($remote_project['versions'] ?? null)) {
+            $remote_projects_by_id[$remote_project['id']] = $remote_project;
+        }
+    }
+
+    $projects_to_sync = [];
+    $version_ids = [];
+    foreach ($projects as $project) {
+        $project_id = $project['project_id'];
+        if (!isset($remote_projects_by_id[$project_id])) {
+            echo "No valid remote project data for {$project['project_name']} ($project_id). Removing project and versions.\n";
+            if (!$conn->begin_transaction()) {
+                echo "Could not start database transaction for $project_id. Skipping removal.\n";
+                continue;
+            }
+
+            deleteProjectVersions($conn, $project_id);
+            deleteProject($conn, $project_id);
+            if ($conn->commit()) {
+                echo "Removed project and versions for $project_id.\n";
+            } else {
+                $conn->rollback();
+                echo "Could not remove project $project_id; changes rolled back.\n";
+            }
+            continue;
+        }
+
+        $local_version_ids = $database_version_ids[$project_id] ?? [];
+        $remote_version_ids = array_values(array_unique(array_filter($remote_projects_by_id[$project_id]['versions'], 'is_string')));
+        sort($remote_version_ids, SORT_STRING);
+        $new_version_ids = array_values(array_diff($remote_version_ids, $local_version_ids));
+        $removed_version_ids = array_values(array_diff($local_version_ids, $remote_version_ids));
+
+        echo "{$project['project_name']} ($project_id): remote " . count($remote_version_ids) . ", database " . count($local_version_ids) . ", new " . count($new_version_ids) . ", removed " . count($removed_version_ids) . ". ";
+        if (!$new_version_ids && !$removed_version_ids) {
+            echo "Already current.\n";
+            continue;
+        }
+
+        $projects_to_sync[$project_id] = [
+            'project' => $project,
+            'version_ids' => $remote_version_ids
+        ];
+        $version_ids = array_merge($version_ids, $remote_version_ids);
+    }
+
+    if (!$projects_to_sync) continue;
+
+    $fetch_result = fetchVersionIntakeData($version_ids);
+    if ($fetch_result['error'] !== null) {
+        echo "Could not fetch bulk version details: {$fetch_result['error']}. Skipping batch sync.\n";
+        continue;
+    }
+
+    $requested_version_ids = array_fill_keys($version_ids, true);
+    $versions_by_project = [];
+    foreach ($fetch_result['versions'] as $version) {
+        if (!isset($requested_version_ids[$version['id']]) || !isset($projects_to_sync[$version['project_id']])) continue;
+        $versions_by_project[$version['project_id']][$version['id']] = $version;
+    }
+
+    foreach ($projects_to_sync as $project_id => $project_data) {
+        $expected_count = count($project_data['version_ids']);
+        $project_versions = $versions_by_project[$project_id] ?? [];
+        if (count($project_versions) !== $expected_count) {
+            echo "Fetched " . count($project_versions) . " of $expected_count versions for {$project_data['project']['project_name']} ($project_id). Skipping incomplete sync.\n";
+            continue;
+        }
+
+        if (!$conn->begin_transaction()) {
+            echo "Could not start database transaction for $project_id. Skipping.\n";
+            continue;
+        }
+
+        deleteProjectVersions($conn, $project_id);
+        if (updateVersions($conn, array_values($project_versions)) && $conn->commit()) {
+            echo "Synced $expected_count remote versions for {$project_data['project']['project_name']} ($project_id).\n";
+        } else {
+            $conn->rollback();
+            echo "Database sync failed for $project_id; changes rolled back.\n";
+        }
+    }
+}
+
+$conn->close();
+echo "Version intake validation completed.\n";

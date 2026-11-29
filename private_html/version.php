@@ -11,6 +11,26 @@ function allVersions(mysqli $conn, int $skip = 0, int $limit = PHP_INT_MAX): ?ar
     return $versions;
 }
 
+function numberOfVersions(mysqli $conn): ?int
+{
+    $stmt = $conn->prepare("SELECT COUNT(*) AS count FROM versions");
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $count = $result->fetch_assoc()['count'];
+    $stmt->close();
+    return (int) $count;
+}
+
+function numberOfProjectsThatHaveVersions(mysqli $conn): ?int
+{
+    $stmt = $conn->prepare("SELECT COUNT(DISTINCT project_id) AS count FROM versions");
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $count = $result->fetch_assoc()['count'];
+    $stmt->close();
+    return (int) $count;
+}
+
 function findProjectVersions(mysqli $conn, string $project_id): ?array
 {
     $stmt = $conn->prepare("SELECT * FROM versions WHERE project_id = ?");
@@ -20,6 +40,80 @@ function findProjectVersions(mysqli $conn, string $project_id): ?array
     $versions = $result->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
     return $versions;
+}
+
+function numberOfProjectVersions(mysqli $conn, string $project_id): ?int
+{
+    $stmt = $conn->prepare("SELECT COUNT(*) AS count FROM versions WHERE project_id = ?");
+    $stmt->bind_param("s", $project_id);
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $count = $result->fetch_assoc()['count'];
+    $stmt->close();
+    return (int) $count;
+}
+
+function numberOfProjectVersionsByProjectIds(mysqli $conn, array $project_ids): ?array
+{
+    $project_ids = array_values($project_ids);
+    $counts = array_fill_keys($project_ids, 0);
+    if (!$project_ids) return $counts;
+
+    $placeholders = implode(', ', array_fill(0, count($project_ids), '?'));
+    $stmt = $conn->prepare("SELECT project_id, COUNT(*) AS count FROM versions WHERE project_id IN ($placeholders) GROUP BY project_id");
+    if ($stmt === false) return null;
+
+    $bind_params = [str_repeat('s', count($project_ids))];
+    foreach ($project_ids as $index => $project_id) {
+        $bind_params[] = &$project_ids[$index];
+    }
+
+    if (!call_user_func_array([$stmt, 'bind_param'], $bind_params) || !$stmt->execute()) {
+        $stmt->close();
+        return null;
+    }
+
+    $result = $stmt->get_result();
+    while ($row = $result->fetch_assoc()) {
+        $counts[$row['project_id']] = (int) $row['count'];
+    }
+    $stmt->close();
+    return $counts;
+}
+
+function projectVersionIdsByProjectIds(mysqli $conn, array $project_ids): ?array
+{
+    $project_ids = array_values(array_unique($project_ids));
+    $version_ids = array_fill_keys($project_ids, []);
+    if (!$project_ids) return $version_ids;
+
+    $placeholders = implode(', ', array_fill(0, count($project_ids), '?'));
+    $stmt = $conn->prepare("SELECT project_id, version_id FROM versions WHERE project_id IN ($placeholders)");
+    if ($stmt === false) return null;
+
+    $bind_params = [str_repeat('s', count($project_ids))];
+    foreach ($project_ids as $index => $project_id) {
+        $bind_params[] = &$project_ids[$index];
+    }
+
+    if (!call_user_func_array([$stmt, 'bind_param'], $bind_params) || !$stmt->execute()) {
+        $stmt->close();
+        return null;
+    }
+
+    $result = $stmt->get_result();
+    while ($row = $result->fetch_assoc()) {
+        $version_ids[$row['project_id']][] = $row['version_id'];
+    }
+    $stmt->close();
+
+    foreach ($version_ids as &$project_version_ids) {
+        $project_version_ids = array_values(array_unique($project_version_ids));
+        sort($project_version_ids, SORT_STRING);
+    }
+    unset($project_version_ids);
+
+    return $version_ids;
 }
 
 function findVersion(mysqli $conn, string $version_id): ?array
@@ -45,6 +139,213 @@ function updateVersion(mysqli $conn, array $intake_data)
     $stmt = $conn->prepare("INSERT INTO versions (version_id, version_name, version_type, project_id, game_version, discontinued) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE version_name = VALUES(version_name), version_type = VALUES(version_type), project_id = VALUES(project_id), game_version = VALUES(game_version), discontinued = VALUES(discontinued)");
     $stmt->bind_param("sssssi", $intake_data['id'], $intake_data['name'], $intake_data['type'], $intake_data['project_id'], $intake_data['game_version'], $intake_data['discontinued']);
     if ($stmt->execute()) $stmt->close();
+}
+
+function openModrinthStream(string $url): array
+{
+    static $request_times = [];
+
+    while (true) {
+        $now = microtime(true);
+        while ($request_times && $request_times[0] <= $now - 60) {
+            array_shift($request_times);
+        }
+
+        if (count($request_times) < 275) break;
+
+        $wait_microseconds = (int) ceil(($request_times[0] + 60 - $now) * 1000000);
+        if ($wait_microseconds > 0) usleep($wait_microseconds);
+    }
+    $request_times[] = microtime(true);
+
+    $stream = @fopen($url, 'r', false, stream_context_create([
+        'http' => [
+            'method' => 'GET',
+            'header' => "User-Agent: Statrinth/1.0\r\nContent-Type: application/json\r\n",
+            'ignore_errors' => true
+        ]
+    ]));
+
+    if ($stream === false) return ['stream' => false, 'status' => 0];
+
+    $metadata = stream_get_meta_data($stream);
+    $status = 0;
+    foreach ($metadata['wrapper_data'] ?? [] as $header) {
+        if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $status = (int) $matches[1];
+    }
+
+    return ['stream' => $stream, 'status' => $status];
+}
+
+function openProjectVersionStream(string $project_id, ?int $limit = null, int $offset = 0): array
+{
+    $url = 'https://api.modrinth.com/v2/project/' . $project_id . '/version';
+    if ($limit !== null) $url .= '?limit=' . $limit . '&offset=' . $offset;
+    return openModrinthStream($url);
+}
+
+function openProjectsStream(array $project_ids): array
+{
+    if (!$project_ids || count($project_ids) > 100) return ['stream' => false, 'status' => 0];
+
+    $encoded_ids = json_encode(array_values($project_ids));
+    if ($encoded_ids === false) return ['stream' => false, 'status' => 0];
+
+    $url = 'https://api.modrinth.com/v2/projects?ids=' . rawurlencode($encoded_ids);
+    return openModrinthStream($url);
+}
+
+function openVersionsStream(array $version_ids): array
+{
+    if (!$version_ids || count($version_ids) > 100) return ['stream' => false, 'status' => 0];
+
+    $encoded_ids = json_encode(array_values($version_ids));
+    if ($encoded_ids === false) return ['stream' => false, 'status' => 0];
+
+    $url = 'https://api.modrinth.com/v2/versions?ids=' . rawurlencode($encoded_ids);
+    return openModrinthStream($url);
+}
+
+function fetchVersionIntakeData(array $version_ids): array
+{
+    $version_ids = array_values(array_unique($version_ids));
+    $version_batches = array_chunk($version_ids, 100);
+    $versions = [];
+
+    foreach ($version_batches as $batch) {
+        $response = openVersionsStream($batch);
+        $stream = $response['stream'];
+        $status = $response['status'];
+        if ($stream === false || $status < 200 || $status >= 300) {
+            if (is_resource($stream)) fclose($stream);
+            return ['versions' => null, 'error' => "HTTP response code: $status"];
+        }
+
+        $api_error = null;
+        foreach (streamProjectVersionObjects($stream) as $version) {
+            if (!is_array($version) || isset($version['error']) || !isset($version['id'], $version['project_id'], $version['name'], $version['version_type'])) {
+                $api_error = is_array($version) && isset($version['error']) ? $version['error'] : 'Invalid version data';
+                break;
+            }
+
+            $game_versions = $version['game_versions'] ?? [];
+            $versions[] = [
+                'id' => $version['id'],
+                'name' => $version['name'],
+                'type' => $version['version_type'],
+                'project_id' => $version['project_id'],
+                'game_version' => is_array($game_versions) && $game_versions ? end($game_versions) : null,
+                'discontinued' => 0
+            ];
+        }
+        fclose($stream);
+
+        if ($api_error !== null) return ['versions' => null, 'error' => $api_error];
+    }
+
+    return ['versions' => $versions, 'error' => null];
+}
+
+function streamProjectVersionObjects($stream)
+{
+    $inside_array = false;
+    $top_level_object = false;
+    $object_depth = 0;
+    $inside_string = false;
+    $escaped = false;
+    $object_json = '';
+
+    while (!feof($stream)) {
+        $chunk = fread($stream, 8192);
+        if ($chunk === false || $chunk === '') break;
+
+        for ($i = 0, $length = strlen($chunk); $i < $length; $i++) {
+            $character = $chunk[$i];
+
+            if ($object_depth === 0) {
+                if (!$inside_array && !$top_level_object) {
+                    if (ctype_space($character)) continue;
+                    if ($character === '[') {
+                        $inside_array = true;
+                        continue;
+                    }
+                    if ($character === '{') {
+                        $top_level_object = true;
+                        $object_depth = 1;
+                        $object_json = '{';
+                        continue;
+                    }
+                    return;
+                }
+
+                if ($inside_array) {
+                    if (ctype_space($character) || $character === ',') continue;
+                    if ($character === ']') return;
+                    if ($character === '{') {
+                        $object_depth = 1;
+                        $object_json = '{';
+                    }
+                    continue;
+                }
+            }
+
+            $object_json .= $character;
+
+            if ($inside_string) {
+                if ($escaped) {
+                    $escaped = false;
+                } elseif ($character === '\\') {
+                    $escaped = true;
+                } elseif ($character === '"') {
+                    $inside_string = false;
+                }
+                continue;
+            }
+
+            if ($character === '"') {
+                $inside_string = true;
+            } elseif ($character === '{') {
+                $object_depth++;
+            } elseif ($character === '}') {
+                $object_depth--;
+                if ($object_depth === 0) {
+                    yield json_decode($object_json, true);
+                    if ($top_level_object) return;
+                    $object_json = '';
+                }
+            }
+        }
+    }
+}
+
+function updateVersions(mysqli $conn, array $intake_data): bool
+{
+    foreach (array_chunk($intake_data, 100) as $batch) {
+        $placeholders = implode(', ', array_fill(0, count($batch), '(?, ?, ?, ?, ?, ?)'));
+        $stmt = $conn->prepare("INSERT INTO versions (version_id, version_name, version_type, project_id, game_version, discontinued) VALUES $placeholders ON DUPLICATE KEY UPDATE version_name = VALUES(version_name), version_type = VALUES(version_type), project_id = VALUES(project_id), game_version = VALUES(game_version), discontinued = VALUES(discontinued)");
+        if ($stmt === false) return false;
+
+        $params = [];
+        foreach ($batch as $version) {
+            $params[] = $version['id'];
+            $params[] = $version['name'];
+            $params[] = $version['type'];
+            $params[] = $version['project_id'];
+            $params[] = $version['game_version'];
+            $params[] = $version['discontinued'];
+        }
+
+        $bind_params = [str_repeat('sssssi', count($batch))];
+        foreach ($params as $index => $value) {
+            $bind_params[] = &$params[$index];
+        }
+
+        $success = call_user_func_array([$stmt, 'bind_param'], $bind_params) && $stmt->execute();
+        $stmt->close();
+        if (!$success) return false;
+    }
+
+    return true;
 }
 
 function deleteVersion(mysqli $conn, string $version_id)
