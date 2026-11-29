@@ -13,7 +13,7 @@ $wait_for_modrinth_slot = static function () use (&$modrinth_request_times): voi
             array_shift($modrinth_request_times);
         }
 
-        if (count($modrinth_request_times) < 250) break;
+        if (count($modrinth_request_times) < 275) break;
 
         $wait_microseconds = (int) ceil(($modrinth_request_times[0] + 60 - $now) * 1000000);
         if ($wait_microseconds > 0) usleep($wait_microseconds);

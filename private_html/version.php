@@ -143,6 +143,21 @@ function updateVersion(mysqli $conn, array $intake_data)
 
 function openModrinthStream(string $url): array
 {
+    static $request_times = [];
+
+    while (true) {
+        $now = microtime(true);
+        while ($request_times && $request_times[0] <= $now - 60) {
+            array_shift($request_times);
+        }
+
+        if (count($request_times) < 275) break;
+
+        $wait_microseconds = (int) ceil(($request_times[0] + 60 - $now) * 1000000);
+        if ($wait_microseconds > 0) usleep($wait_microseconds);
+    }
+    $request_times[] = microtime(true);
+
     $stream = @fopen($url, 'r', false, stream_context_create([
         'http' => [
             'method' => 'GET',
@@ -197,7 +212,7 @@ function fetchVersionIntakeData(array $version_ids): array
     $version_batches = array_chunk($version_ids, 100);
     $versions = [];
 
-    foreach ($version_batches as $batch_index => $batch) {
+    foreach ($version_batches as $batch) {
         $response = openVersionsStream($batch);
         $stream = $response['stream'];
         $status = $response['status'];
@@ -226,7 +241,6 @@ function fetchVersionIntakeData(array $version_ids): array
         fclose($stream);
 
         if ($api_error !== null) return ['versions' => null, 'error' => $api_error];
-        if ($batch_index < count($version_batches) - 1) sleep(1);
     }
 
     return ['versions' => $versions, 'error' => null];
