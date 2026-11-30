@@ -2,6 +2,7 @@
 require_once __DIR__ . '/env.php';
 require_once __DIR__ . '/project.php';
 require_once __DIR__ . '/version.php';
+require_once __DIR__ . '/statistics.php';
 
 $conn = new mysqli($servername, $username, $password, $dbname);
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error . "\n");
@@ -12,6 +13,8 @@ if ($number_of_projects === null) die("Unable to count projects.\n");
 
 $number_of_batches = (int) ceil($number_of_projects / $project_batch_size);
 echo "Starting version intake validation for $number_of_projects projects in $number_of_batches batches.\n";
+
+$game_version_downloads = [];
 
 for ($batch = 0; $batch < $number_of_batches; $batch++) {
     $projects = allProjects($conn, $batch * $project_batch_size, $project_batch_size);
@@ -112,10 +115,30 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
     foreach ($projects_to_sync as $project_id => $project_data) {
         $expected_count = count($project_data['version_ids']);
         $project_versions = $versions_by_project[$project_id] ?? [];
+
         if (count($project_versions) !== $expected_count) {
             echo "Fetched " . count($project_versions) . " of $expected_count versions for {$project_data['project']['project_name']} ($project_id). Skipping incomplete sync.\n";
             continue;
         }
+
+        $project_downloads_by_game_version = [];
+        $game_versions_valid = true;
+        foreach ($project_versions as $project_version) {
+            if (!isset($project_version['game_versions']) || !is_array($project_version['game_versions'])) {
+                echo "Version {$project_version['id']} for project $project_id is missing or has invalid game_versions. Skipping project sync.\n";
+                $game_versions_valid = false;
+                break;
+            }
+            foreach ($project_version['game_versions'] as $game_version) {
+                if (!is_string($game_version)) {
+                    echo "Version {$project_version['id']} for project $project_id has invalid game_versions entry. Skipping project sync.\n";
+                    $game_versions_valid = false;
+                    break 2;
+                }
+                $project_downloads_by_game_version[$game_version] = ($project_downloads_by_game_version[$game_version] ?? 0) + ($project_version['downloads'] ?? 0);
+            }
+        }
+        if (!$game_versions_valid) continue;
 
         if (!$conn->begin_transaction()) {
             echo "Could not start database transaction for $project_id. Skipping.\n";
@@ -125,10 +148,22 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
         deleteProjectVersions($conn, $project_id);
         if (updateVersions($conn, array_values($project_versions)) && $conn->commit()) {
             echo "Synced $expected_count remote versions for {$project_data['project']['project_name']} ($project_id).\n";
+            foreach ($project_downloads_by_game_version as $game_version => $downloads) {
+                $game_version_downloads[$game_version] = ($game_version_downloads[$game_version] ?? 0) + $downloads;
+            }
         } else {
             $conn->rollback();
             echo "Database sync failed for $project_id; changes rolled back.\n";
         }
+    }
+}
+
+$collection_time = date('Y-m-d H:i:s');
+foreach ($game_version_downloads as $game_version => $downloads) {
+    if (addStatistic($conn, $game_version, $downloads, $collection_time)) {
+        echo "Added statistic for game version $game_version with downloads $downloads at $collection_time.\n";
+    } else {
+        echo "Failed to add statistic for game version $game_version with downloads $downloads.\n";
     }
 }
 

@@ -234,8 +234,10 @@ function fetchVersionIntakeData(array $version_ids): array
                 'name' => $version['name'],
                 'type' => $version['version_type'],
                 'project_id' => $version['project_id'],
+                'game_versions' => is_array($game_versions) ? $game_versions : [],
                 'game_version' => is_array($game_versions) && $game_versions ? end($game_versions) : null,
-                'discontinued' => 0
+                'discontinued' => 0,
+                'downloads' => $version['downloads'] ?? 0
             ];
         }
         fclose($stream);
@@ -336,9 +338,7 @@ function updateVersions(mysqli $conn, array $intake_data): bool
         }
 
         $bind_params = [str_repeat('sssssi', count($batch))];
-        foreach ($params as $index => $value) {
-            $bind_params[] = &$params[$index];
-        }
+        foreach ($params as $index => $value) $bind_params[] = &$params[$index];
 
         $success = call_user_func_array([$stmt, 'bind_param'], $bind_params) && $stmt->execute();
         $stmt->close();
