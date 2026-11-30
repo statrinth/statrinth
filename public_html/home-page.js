@@ -21,7 +21,7 @@ function enableLightmode() {
 }
 
 function setModeToPreference() {
-    localStorage.setItem('mode', "null");
+    localStorage.removeItem('mode');
     document.getElementById("background").classList.remove("light-mode");
     document.getElementById("background").classList.remove("dark-mode");
 }
@@ -30,7 +30,7 @@ function toggleMode() {
     mode = localStorage.getItem('mode');
     console.log("Clicked Button");
     console.log(mode);
-    if (mode === "null") { 
+    if (mode === null) { 
         console.log("It's null");
         // Get the user's preferred color scheme
         const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
