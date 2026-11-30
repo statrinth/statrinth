@@ -5,9 +5,10 @@ require_once '../private_html/statistics.php';
 $conn = new mysqli($servername, $username, $password, $dbname);
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
 
+$gameVersion = isset($_GET['game_version']) ? $_GET['game_version'] : '';
 $offset = isset($_GET['offset']) ? (int)$_GET['offset'] : 0;
-$limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 1;
-$statistics = allStatistics($conn, $offset, $limit);
+$limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 100;
+$statistics = $gameVersion ? allStatisticsForGameVersion($conn, $gameVersion, $offset, $limit) : allStatistics($conn, $offset, $limit);
 ?>
 <!DOCTYPE html>
 <html lang="en">

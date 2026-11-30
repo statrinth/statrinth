@@ -384,3 +384,17 @@ function numberOfGameVersions(mysqli $conn): ?int
     $stmt->close();
     return (int) $count;
 }
+
+function allGameVersions(mysqli $conn): ?array
+{
+    $stmt = $conn->prepare("SELECT DISTINCT game_version FROM versions WHERE game_version IS NOT NULL AND game_version <> '' ORDER BY game_version");
+    if (!$stmt->execute()) {
+        $stmt->close();
+        return null;
+    }
+    $result = $stmt->get_result();
+    $game_versions = [];
+    while ($row = $result->fetch_assoc()) $game_versions[] = $row['game_version'];
+    $stmt->close();
+    return $game_versions;
+}

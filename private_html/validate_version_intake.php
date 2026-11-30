@@ -14,7 +14,14 @@ if ($number_of_projects === null) die("Unable to count projects.\n");
 $number_of_batches = (int) ceil($number_of_projects / $project_batch_size);
 echo "Starting version intake validation for $number_of_projects projects in $number_of_batches batches.\n";
 
-$game_version_downloads = [];
+$game_version_downloads = latestGameVersionDownloads($conn) ?? [];
+$game_versions_observed = [];
+
+$all_local_game_versions = allGameVersions($conn);
+if ($all_local_game_versions === null) die("Unable to read local game versions.\n");
+foreach ($all_local_game_versions as $game_version) {
+    if (!isset($game_version_downloads[$game_version])) $game_version_downloads[$game_version] = 0;
+}
 
 for ($batch = 0; $batch < $number_of_batches; $batch++) {
     $projects = allProjects($conn, $batch * $project_batch_size, $project_batch_size);
@@ -58,6 +65,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
 
     $projects_to_sync = [];
     $version_ids = [];
+    $all_version_ids = [];
     foreach ($projects as $project) {
         $project_id = $project['project_id'];
         if (!isset($remote_projects_by_id[$project_id])) {
@@ -81,6 +89,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
         $local_version_ids = $database_version_ids[$project_id] ?? [];
         $remote_version_ids = array_values(array_unique(array_filter($remote_projects_by_id[$project_id]['versions'], 'is_string')));
         sort($remote_version_ids, SORT_STRING);
+        $all_version_ids = array_merge($all_version_ids, $remote_version_ids);
         $new_version_ids = array_values(array_diff($remote_version_ids, $local_version_ids));
         $removed_version_ids = array_values(array_diff($local_version_ids, $remote_version_ids));
 
@@ -97,19 +106,37 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
         $version_ids = array_merge($version_ids, $remote_version_ids);
     }
 
-    if (!$projects_to_sync) continue;
-
-    $fetch_result = fetchVersionIntakeData($version_ids);
-    if ($fetch_result['error'] !== null) {
-        echo "Could not fetch bulk version details: {$fetch_result['error']}. Skipping batch sync.\n";
+    $all_version_ids = array_values(array_unique($all_version_ids));
+    if (!$all_version_ids) {
+        echo "No remote version IDs found in this batch.\n";
         continue;
     }
 
-    $requested_version_ids = array_fill_keys($version_ids, true);
+    $fetch_result = fetchVersionIntakeData($all_version_ids);
+    if ($fetch_result['error'] !== null) {
+        echo "Could not fetch bulk version details: {$fetch_result['error']}. Skipping batch statistics and sync.\n";
+        continue;
+    }
+
+    $requested_version_ids = array_fill_keys($all_version_ids, true);
     $versions_by_project = [];
     foreach ($fetch_result['versions'] as $version) {
-        if (!isset($requested_version_ids[$version['id']]) || !isset($projects_to_sync[$version['project_id']])) continue;
-        $versions_by_project[$version['project_id']][$version['id']] = $version;
+        if (!isset($requested_version_ids[$version['id']])) continue;
+
+        if (isset($version['game_versions']) && is_array($version['game_versions'])) {
+            foreach ($version['game_versions'] as $game_version) {
+                if (!is_string($game_version)) continue;
+                $downloads = (int) ($version['downloads'] ?? 0);
+                if (!isset($game_versions_observed[$game_version])) {
+                    $game_versions_observed[$game_version] = true;
+                    $game_version_downloads[$game_version] = $downloads;
+                } else {
+                    $game_version_downloads[$game_version] += $downloads;
+                }
+            }
+        }
+
+        if (isset($projects_to_sync[$version['project_id']])) $versions_by_project[$version['project_id']][$version['id']] = $version;
     }
 
     foreach ($projects_to_sync as $project_id => $project_data) {
@@ -121,24 +148,18 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
             continue;
         }
 
-        $project_downloads_by_game_version = [];
-        $game_versions_valid = true;
         foreach ($project_versions as $project_version) {
             if (!isset($project_version['game_versions']) || !is_array($project_version['game_versions'])) {
                 echo "Version {$project_version['id']} for project $project_id is missing or has invalid game_versions. Skipping project sync.\n";
-                $game_versions_valid = false;
-                break;
+                continue 2;
             }
             foreach ($project_version['game_versions'] as $game_version) {
                 if (!is_string($game_version)) {
                     echo "Version {$project_version['id']} for project $project_id has invalid game_versions entry. Skipping project sync.\n";
-                    $game_versions_valid = false;
-                    break 2;
+                    continue 3;
                 }
-                $project_downloads_by_game_version[$game_version] = ($project_downloads_by_game_version[$game_version] ?? 0) + ($project_version['downloads'] ?? 0);
             }
         }
-        if (!$game_versions_valid) continue;
 
         if (!$conn->begin_transaction()) {
             echo "Could not start database transaction for $project_id. Skipping.\n";
@@ -148,9 +169,6 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
         deleteProjectVersions($conn, $project_id);
         if (updateVersions($conn, array_values($project_versions)) && $conn->commit()) {
             echo "Synced $expected_count remote versions for {$project_data['project']['project_name']} ($project_id).\n";
-            foreach ($project_downloads_by_game_version as $game_version => $downloads) {
-                $game_version_downloads[$game_version] = ($game_version_downloads[$game_version] ?? 0) + $downloads;
-            }
         } else {
             $conn->rollback();
             echo "Database sync failed for $project_id; changes rolled back.\n";
