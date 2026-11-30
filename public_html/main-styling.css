@@ -60,9 +60,10 @@ body {
     background-position: 50%, 10%;
     background-color: var(--base-color);
     display: flex;
+    color: var(--text-primary);
     min-height: 100vh;
     width: 100%;
-    padding-bottom: 27.75rem;
+    padding-bottom: 5rem;
     flex-direction: column;
     align-items: center;
     gap: 5.8125rem;
@@ -77,6 +78,17 @@ body {
     margin-right: 0px;
     margin-bottom: 0.25rem;
     margin-left: 0px;
+}
+
+p {
+    font-size: 1rem;
+    text-align: left;
+    margin-left: 10rem;
+    margin-right: 10rem;
+}
+
+.link-without-underline {
+    text-decoration: none;
 }
 
 @media screen and (min-width: 560px) {
@@ -218,6 +230,7 @@ body {
 
 .button {
     background: var(--modrinth-green);
+    color: black
 }
 
 .button-deselected {

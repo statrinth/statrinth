@@ -11,21 +11,19 @@
 
 # Versions (versions) 
 
-- version index -                   version_index UNSIGNED SMALLINT AUTO_INCREMENT PRIMARY KEY - when we add a new version, we automatically give it an index for indexing (indexing metadata status)
+- version index -                   version_index UNSIGNED INT AUTO_INCREMENT PRIMARY KEY - when we add a new version, we automatically give it an index for indexing (indexing metadata status)
 - project discontinued -            discontinued BOOL - If a project is removed from modrinth, set the project as discontinued so that it is ignored during next indexing.
 - Modrinth version ID 🔑 -          version_id CHAR(8)
 - Project ID 🔗 -                   project_id CHAR(8)
-- Version name -                    version_name VARCHAR(64)
+- Version name -                    version_name VARCHAR(1024)
 - *Minecraft version or versions -   game_version VARCHAR(32) - api lists it as game_versions in an array - use the last version listed in the array.
-- *Loader information -              loader - I don't think this matters since there is no way to filter out the downloads per version. For instance, loader could be {"fabric", "forge", "neoforge"} but we have no idea the downloads for each indevidual loader.
 - Version type -                    version_type VARCHAR(8) - [release/beta/alpha]
 
 # Download statistics (statistics) 
 
 - Minecraft version 🔗 - game_version VARCHAR(32) - aka (1.8, 1.21.11, 26.1, 26.2)
 - Download count - downloads INT UNSIGNED - total number of downloads for this minecraft version across all versions
-- Recorded date - recorded_date DATE - The date this of this download collection
-- Timestamp of collection - same as last successful update in indexing metadate at the time of each added row
+- Recorded date - collection_time TIMESTAMP - The date this of this download collection
 
 # Indexing metadata (metadata) 
 
