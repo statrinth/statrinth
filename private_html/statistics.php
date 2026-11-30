@@ -1,10 +1,10 @@
 <?php
 
-function allStatistics(mysqli $conn, int $last = 1): ?array
+function allStatistics(mysqli $conn, int $offset = 0, int $limit = 1): ?array
 {
-    if ($last < 1) $last = 1;
-    $stmt = $conn->prepare("SELECT * FROM statistics ORDER BY collection_time DESC LIMIT ?");
-    $stmt->bind_param("i", $last);
+    if ($limit < 1) $limit = 1;
+    $stmt = $conn->prepare("SELECT * FROM statistics ORDER BY collection_time DESC LIMIT ? OFFSET ?");
+    $stmt->bind_param("ii", $limit, $offset);
     if (!$stmt->execute()) return null;
     $result = $stmt->get_result();
     $statistics = $result->fetch_all(MYSQLI_ASSOC);
