@@ -374,3 +374,13 @@ function deleteProjectVersions(mysqli $conn, string $project_id)
     $stmt->bind_param("s", $project_id);
     if ($stmt->execute()) $stmt->close();
 }
+
+function numberOfGameVersions(mysqli $conn): ?int
+{
+    $stmt = $conn->prepare("SELECT COUNT(DISTINCT game_version) AS count FROM versions");
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $count = $result->fetch_assoc()['count'];
+    $stmt->close();
+    return (int) $count;
+}
