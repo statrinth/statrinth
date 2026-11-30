@@ -80,3 +80,13 @@ function deleteProject(mysqli $conn, string $project_id)
     $stmt->bind_param("s", $project_id);
     if ($stmt->execute()) $stmt->close();
 }
+
+function totalDownloads(mysqli $conn): ?int
+{
+    $stmt = $conn->prepare("SELECT SUM(downloads) AS total FROM projects");
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $total = $result->fetch_assoc()['total'];
+    $stmt->close();
+    return (int) $total;
+}
