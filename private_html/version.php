@@ -21,6 +21,19 @@ function numberOfVersions(mysqli $conn): ?int
     return (int) $count;
 }
 
+function averageNumberOfVersionsPerProject(mysqli $conn): ?int
+{
+    $stmt = $conn->prepare("SELECT COUNT(*) AS total_versions, COUNT(DISTINCT project_id) AS total_projects FROM versions");
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $stmt->close();
+    $total_versions = (int) $row['total_versions'];
+    $total_projects = (int) $row['total_projects'];
+    if ($total_projects === 0) return 0;
+    return (int) round($total_versions / $total_projects);
+}
+
 function numberOfProjectsThatHaveVersions(mysqli $conn): ?int
 {
     $stmt = $conn->prepare("SELECT COUNT(DISTINCT project_id) AS count FROM versions");
