@@ -4,21 +4,43 @@ require_once __DIR__ . '/project.php';
 require_once __DIR__ . '/version.php';
 require_once __DIR__ . '/statistics.php';
 
+$failure_log_path = __DIR__ . '/validate_version_intake.log';
+
+function logValidatorFailure(string $failure_log_path, string $failed, string $reason): void
+{
+    $timestamp = date(DATE_ATOM);
+    $entry = "[$timestamp] FAILED: $failed | REASON: $reason" . PHP_EOL;
+    @file_put_contents($failure_log_path, $entry, FILE_APPEND | LOCK_EX);
+}
+
 $conn = new mysqli($servername, $username, $password, $dbname);
-if ($conn->connect_error) die("Connection failed: " . $conn->connect_error . "\n");
+if ($conn->connect_error) {
+    logValidatorFailure($failure_log_path, 'Database connection', $conn->connect_error);
+    die("Connection failed: " . $conn->connect_error . "\n");
+}
 
 $project_batch_size = 100;
 $number_of_projects = numberOfProjects($conn);
-if ($number_of_projects === null) die("Unable to count projects.\n");
+if ($number_of_projects === null) {
+    logValidatorFailure($failure_log_path, 'Project count', 'Could not retrieve the project count from the database');
+    die("Unable to count projects.\n");
+}
 
 $number_of_batches = (int) ceil($number_of_projects / $project_batch_size);
 echo "Starting version intake validation for $number_of_projects projects in $number_of_batches batches.\n";
 
-$game_version_downloads = latestGameVersionDownloads($conn) ?? [];
+$latest_downloads = latestGameVersionDownloads($conn);
+if ($latest_downloads === null) {
+    logValidatorFailure($failure_log_path, 'Latest statistics fallback', 'Could not read prior game-version download counts; starting from zero for missing values');
+}
+$game_version_downloads = $latest_downloads ?? [];
 $game_versions_observed = [];
 
 $all_local_game_versions = allGameVersions($conn);
-if ($all_local_game_versions === null) die("Unable to read local game versions.\n");
+if ($all_local_game_versions === null) {
+    logValidatorFailure($failure_log_path, 'Local game-version data', 'Could not read or decode game_versions from the versions table');
+    die("Unable to read local game versions.\n");
+}
 foreach ($all_local_game_versions as $game_version) {
     if (!isset($game_version_downloads[$game_version])) $game_version_downloads[$game_version] = 0;
 }
@@ -26,7 +48,9 @@ foreach ($all_local_game_versions as $game_version) {
 for ($batch = 0; $batch < $number_of_batches; $batch++) {
     $projects = allProjects($conn, $batch * $project_batch_size, $project_batch_size);
     if ($projects === null) {
-        echo "Unable to read project batch " . $batch + 1 . ". Skipping.\n";
+        $message = "Unable to read project batch " . ($batch + 1) . ". Skipping.";
+        echo $message . "\n";
+        logValidatorFailure($failure_log_path, "Project batch " . ($batch + 1), 'Database query failed while loading up to 100 projects');
         continue;
     }
 
@@ -36,6 +60,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
     $database_version_ids = projectVersionIdsByProjectIds($conn, $project_ids);
     if ($database_version_ids === null) {
         echo "Unable to read database version IDs for this batch. Skipping.\n";
+        logValidatorFailure($failure_log_path, "Project batch " . ($batch + 1) . ' local version IDs', 'Database query failed while reading local version IDs');
         continue;
     }
 
@@ -45,6 +70,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
     if ($projects_stream === false || $upstream_status < 200 || $upstream_status >= 300) {
         if (is_resource($projects_stream)) fclose($projects_stream);
         echo "Unable to fetch remote projects for this batch. HTTP response code: $upstream_status. Skipping.\n";
+        logValidatorFailure($failure_log_path, "Project batch " . ($batch + 1), "Bulk project API request failed with HTTP response code $upstream_status");
         continue;
     }
 
@@ -53,6 +79,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
     $remote_projects = json_decode($projects_json, true);
     if (!is_array($remote_projects) || !array_is_list($remote_projects)) {
         echo "Invalid remote project response for this batch. Skipping.\n";
+        logValidatorFailure($failure_log_path, "Project batch " . ($batch + 1), 'Bulk project API returned invalid JSON or an unexpected response shape');
         continue;
     }
 
@@ -72,6 +99,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
             echo "No valid remote project data for {$project['project_name']} ($project_id). Removing project and versions.\n";
             if (!$conn->begin_transaction()) {
                 echo "Could not start database transaction for $project_id. Skipping removal.\n";
+                logValidatorFailure($failure_log_path, "Project $project_id removal", 'Could not start the database transaction');
                 continue;
             }
 
@@ -82,6 +110,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
             } else {
                 $conn->rollback();
                 echo "Could not remove project $project_id; changes rolled back.\n";
+                logValidatorFailure($failure_log_path, "Project $project_id removal", 'Database commit failed; version and project deletion was rolled back');
             }
             continue;
         }
@@ -95,8 +124,9 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
 
         echo "{$project['project_name']} ($project_id): remote " . count($remote_version_ids) . ", database " . count($local_version_ids) . ", new " . count($new_version_ids) . ", removed " . count($removed_version_ids) . ". ";
         if (!$new_version_ids && !$removed_version_ids) {
-            echo "Already current.\n";
-            continue;
+            echo "Details unchanged, refreshing all version details.\n";
+        } else {
+            echo "Version IDs changed, syncing the full version set.\n";
         }
 
         $projects_to_sync[$project_id] = [
@@ -109,12 +139,14 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
     $all_version_ids = array_values(array_unique($all_version_ids));
     if (!$all_version_ids) {
         echo "No remote version IDs found in this batch.\n";
+        logValidatorFailure($failure_log_path, "Project batch " . ($batch + 1) . ' version IDs', 'The bulk project response contained no usable version IDs');
         continue;
     }
 
     $fetch_result = fetchVersionIntakeData($all_version_ids);
     if ($fetch_result['error'] !== null) {
         echo "Could not fetch bulk version details: {$fetch_result['error']}. Skipping batch statistics and sync.\n";
+        logValidatorFailure($failure_log_path, "Project batch " . ($batch + 1) . ' bulk version details', $fetch_result['error']);
         continue;
     }
 
@@ -144,18 +176,22 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
         $project_versions = $versions_by_project[$project_id] ?? [];
 
         if (count($project_versions) !== $expected_count) {
+            $reason = 'Expected ' . $expected_count . ' version details but fetched ' . count($project_versions);
             echo "Fetched " . count($project_versions) . " of $expected_count versions for {$project_data['project']['project_name']} ($project_id). Skipping incomplete sync.\n";
+            logValidatorFailure($failure_log_path, "Project $project_id version sync", $reason);
             continue;
         }
 
         foreach ($project_versions as $project_version) {
             if (!isset($project_version['game_versions']) || !is_array($project_version['game_versions'])) {
                 echo "Version {$project_version['id']} for project $project_id is missing or has invalid game_versions. Skipping project sync.\n";
+                logValidatorFailure($failure_log_path, "Version {$project_version['id']} for project $project_id", 'The fetched version is missing game_versions or it is not an array');
                 continue 2;
             }
             foreach ($project_version['game_versions'] as $game_version) {
                 if (!is_string($game_version)) {
                     echo "Version {$project_version['id']} for project $project_id has invalid game_versions entry. Skipping project sync.\n";
+                    logValidatorFailure($failure_log_path, "Version {$project_version['id']} for project $project_id", 'A game_versions entry is not a string');
                     continue 3;
                 }
             }
@@ -163,6 +199,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
 
         if (!$conn->begin_transaction()) {
             echo "Could not start database transaction for $project_id. Skipping.\n";
+            logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Could not start the database transaction');
             continue;
         }
 
@@ -172,6 +209,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
         } else {
             $conn->rollback();
             echo "Database sync failed for $project_id; changes rolled back.\n";
+            logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Bulk version upsert or database commit failed; changes were rolled back');
         }
     }
 }
@@ -181,7 +219,8 @@ foreach ($game_version_downloads as $game_version => $downloads) {
     if (addStatistic($conn, $game_version, $downloads, $collection_time)) {
         echo "Added statistic for game version $game_version with downloads $downloads at $collection_time.\n";
     } else {
-        echo "Failed to add statistic for game version $game_version with downloads $downloads.\n";
+        echo "Failed to add statistic for game version $game_version with downloads $downloads at $collection_time.\n";
+        logValidatorFailure($failure_log_path, "Statistics insert for game version $game_version", "Download count $downloads could not be inserted for collection time $collection_time");
     }
 }
 

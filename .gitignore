@@ -1,3 +1,4 @@
 env.php
 .vscode
 private_html/last_intake_success
+private_html/validate_version_intake.log

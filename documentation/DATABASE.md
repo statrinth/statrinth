@@ -16,8 +16,10 @@
 - Modrinth version ID 🔑 -          version_id CHAR(8)
 - Project ID 🔗 -                   project_id CHAR(8)
 - Version name -                    version_name VARCHAR(1024)
-- *Minecraft version or versions -   game_version VARCHAR(32) - api lists it as game_versions in an array - use the last version listed in the array.
 - Version type -                    version_type VARCHAR(8) - [release/beta/alpha]
+- First supported Minecraft version - first_game_version VARCHAR(32) - the first value in the API's game_versions array.
+- Last supported Minecraft version - last_game_version VARCHAR(32) - the last value in the API's game_versions array.
+- All supported Minecraft versions - game_versions JSON - the complete API game_versions array.
 
 # Download statistics (statistics) 
 

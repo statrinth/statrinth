@@ -142,15 +142,17 @@ function findVersion(mysqli $conn, string $version_id): ?array
 
 function insertVersion(mysqli $conn, array $intake_data)
 {
-    $stmt = $conn->prepare("INSERT IF NOT EXISTS INTO versions (version_id, version_name, version_type, project_id, game_version) VALUES (?, ?, ?, ?, ?)");
-    $stmt->bind_param("sssss", $intake_data['id'], $intake_data['name'], $intake_data['type'], $intake_data['project_id'], $intake_data['game_version']);
+    $stmt = $conn->prepare("INSERT INTO versions (version_id, version_name, version_type, project_id, first_game_version, last_game_version, game_versions, discontinued) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE version_name = VALUES(version_name), version_type = VALUES(version_type), project_id = VALUES(project_id), first_game_version = VALUES(first_game_version), last_game_version = VALUES(last_game_version), game_versions = VALUES(game_versions), discontinued = VALUES(discontinued)");
+    $game_versions = json_encode($intake_data['game_versions'] ?? []);
+    $stmt->bind_param("sssssssi", $intake_data['id'], $intake_data['name'], $intake_data['type'], $intake_data['project_id'], $intake_data['first_game_version'], $intake_data['last_game_version'], $game_versions, $intake_data['discontinued']);
     if ($stmt->execute()) $stmt->close();
 }
 
 function updateVersion(mysqli $conn, array $intake_data)
 {
-    $stmt = $conn->prepare("INSERT INTO versions (version_id, version_name, version_type, project_id, game_version, discontinued) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE version_name = VALUES(version_name), version_type = VALUES(version_type), project_id = VALUES(project_id), game_version = VALUES(game_version), discontinued = VALUES(discontinued)");
-    $stmt->bind_param("sssssi", $intake_data['id'], $intake_data['name'], $intake_data['type'], $intake_data['project_id'], $intake_data['game_version'], $intake_data['discontinued']);
+    $stmt = $conn->prepare("INSERT INTO versions (version_id, version_name, version_type, project_id, first_game_version, last_game_version, game_versions, discontinued) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE version_name = VALUES(version_name), version_type = VALUES(version_type), project_id = VALUES(project_id), first_game_version = VALUES(first_game_version), last_game_version = VALUES(last_game_version), game_versions = VALUES(game_versions), discontinued = VALUES(discontinued)");
+    $game_versions = json_encode($intake_data['game_versions'] ?? []);
+    $stmt->bind_param("sssssssi", $intake_data['id'], $intake_data['name'], $intake_data['type'], $intake_data['project_id'], $intake_data['first_game_version'], $intake_data['last_game_version'], $game_versions, $intake_data['discontinued']);
     if ($stmt->execute()) $stmt->close();
 }
 
@@ -248,7 +250,8 @@ function fetchVersionIntakeData(array $version_ids): array
                 'type' => $version['version_type'],
                 'project_id' => $version['project_id'],
                 'game_versions' => is_array($game_versions) ? $game_versions : [],
-                'game_version' => is_array($game_versions) && $game_versions ? end($game_versions) : null,
+                'first_game_version' => is_array($game_versions) && $game_versions ? reset($game_versions) : null,
+                'last_game_version' => is_array($game_versions) && $game_versions ? end($game_versions) : null,
                 'discontinued' => 0,
                 'downloads' => $version['downloads'] ?? 0
             ];
@@ -336,8 +339,8 @@ function streamProjectVersionObjects($stream)
 function updateVersions(mysqli $conn, array $intake_data): bool
 {
     foreach (array_chunk($intake_data, 100) as $batch) {
-        $placeholders = implode(', ', array_fill(0, count($batch), '(?, ?, ?, ?, ?, ?)'));
-        $stmt = $conn->prepare("INSERT INTO versions (version_id, version_name, version_type, project_id, game_version, discontinued) VALUES $placeholders ON DUPLICATE KEY UPDATE version_name = VALUES(version_name), version_type = VALUES(version_type), project_id = VALUES(project_id), game_version = VALUES(game_version), discontinued = VALUES(discontinued)");
+        $placeholders = implode(', ', array_fill(0, count($batch), '(?, ?, ?, ?, ?, ?, ?, ?)'));
+        $stmt = $conn->prepare("INSERT INTO versions (version_id, version_name, version_type, project_id, first_game_version, last_game_version, game_versions, discontinued) VALUES $placeholders ON DUPLICATE KEY UPDATE version_name = VALUES(version_name), version_type = VALUES(version_type), project_id = VALUES(project_id), first_game_version = VALUES(first_game_version), last_game_version = VALUES(last_game_version), game_versions = VALUES(game_versions), discontinued = VALUES(discontinued)");
         if ($stmt === false) return false;
 
         $params = [];
@@ -346,11 +349,13 @@ function updateVersions(mysqli $conn, array $intake_data): bool
             $params[] = $version['name'];
             $params[] = $version['type'];
             $params[] = $version['project_id'];
-            $params[] = $version['game_version'];
+            $params[] = $version['first_game_version'];
+            $params[] = $version['last_game_version'];
+            $params[] = json_encode($version['game_versions'] ?? []);
             $params[] = $version['discontinued'];
         }
 
-        $bind_params = [str_repeat('sssssi', count($batch))];
+        $bind_params = [str_repeat('sssssssi', count($batch))];
         foreach ($params as $index => $value) $bind_params[] = &$params[$index];
 
         $success = call_user_func_array([$stmt, 'bind_param'], $bind_params) && $stmt->execute();
@@ -377,24 +382,31 @@ function deleteProjectVersions(mysqli $conn, string $project_id)
 
 function numberOfGameVersions(mysqli $conn): ?int
 {
-    $stmt = $conn->prepare("SELECT COUNT(DISTINCT game_version) AS count FROM versions");
-    if (!$stmt->execute()) return null;
-    $result = $stmt->get_result();
-    $count = $result->fetch_assoc()['count'];
-    $stmt->close();
-    return (int) $count;
+    $game_versions = allGameVersions($conn);
+    if ($game_versions === null) return null;
+    return count($game_versions);
 }
 
 function allGameVersions(mysqli $conn): ?array
 {
-    $stmt = $conn->prepare("SELECT DISTINCT game_version FROM versions WHERE game_version IS NOT NULL AND game_version <> '' ORDER BY game_version");
+    $stmt = $conn->prepare("SELECT game_versions FROM versions WHERE game_versions IS NOT NULL");
     if (!$stmt->execute()) {
         $stmt->close();
         return null;
     }
     $result = $stmt->get_result();
     $game_versions = [];
-    while ($row = $result->fetch_assoc()) $game_versions[] = $row['game_version'];
+    while ($row = $result->fetch_assoc()) {
+        $decoded = json_decode($row['game_versions'], true);
+        if (!is_array($decoded)) continue;
+        foreach ($decoded as $game_version) {
+            if (is_string($game_version) && $game_version !== '') {
+                $game_versions[$game_version] = true;
+            }
+        }
+    }
     $stmt->close();
+    $game_versions = array_keys($game_versions);
+    sort($game_versions, SORT_STRING);
     return $game_versions;
 }
