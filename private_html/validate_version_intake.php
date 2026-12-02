@@ -124,8 +124,9 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
 
         echo "{$project['project_name']} ($project_id): remote " . count($remote_version_ids) . ", database " . count($local_version_ids) . ", new " . count($new_version_ids) . ", removed " . count($removed_version_ids) . ". ";
         if (!$new_version_ids && !$removed_version_ids) {
-            echo "Already current.\n";
-            continue;
+            echo "Details unchanged, refreshing all version details.\n";
+        } else {
+            echo "Version IDs changed, syncing the full version set.\n";
         }
 
         $projects_to_sync[$project_id] = [
