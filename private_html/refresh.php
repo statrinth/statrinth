@@ -2,12 +2,40 @@
 set_time_limit(0);
 require_once __DIR__ . '/status_tracking.php';
 
+$refreshLockPath = __DIR__ . '/refresh.lock';
+$refreshLock = fopen($refreshLockPath, 'c');
+if ($refreshLock === false) {
+    echo "Unable to acquire the refresh run lock.\n";
+    exit(1);
+}
+
+if (!flock($refreshLock, LOCK_EX | LOCK_NB)) {
+    fclose($refreshLock);
+    echo "Refresh skipped: another refresh run is already occurring.\n";
+    exit(0);
+}
+
+$currentStatus = readStatusTracking();
+if (($currentStatus['status'] ?? '') === 'RUNNING') {
+    fclose($refreshLock);
+    echo "Refresh skipped: intake_status reports a run is already occurring.\n";
+    exit(0);
+}
+
 register_shutdown_function(static function (): void {
     $error = error_get_last();
     if ($error !== null && in_array($error['type'] ?? 0, [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
         updateStatusTracking('FAILED', 'refresh', 0, 2, ($error['message'] ?? 'Fatal PHP error') . ' in ' . ($error['file'] ?? 'unknown') . ':' . ($error['line'] ?? 0));
+        return;
+    }
+
+    $currentStatus = readStatusTracking();
+    if (($currentStatus['status'] ?? '') === 'RUNNING') {
+        updateStatusTracking('FAILED', 'refresh', 0, 2, 'Refresh process terminated before completion');
     }
 });
+
+updateStatusTracking('RUNNING', 'refresh', 0, 2, 'Starting refresh run');
 
 updateStatusTracking('RUNNING', 'mod_intake', 0, 2, 'Starting project mod intake');
 require __DIR__ . '/mod_intake.php';
@@ -24,4 +52,6 @@ if (file_put_contents(__DIR__ . '/last_intake_success', $last_intake_success . P
 }
 
 updateStatusTracking('SUCCESS', 'complete', 2, 2, 'Mod intake and version intake validation completed successfully');
+flock($refreshLock, LOCK_UN);
+fclose($refreshLock);
 echo "last_intake_success=$last_intake_success\n";

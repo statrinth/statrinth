@@ -31,3 +31,12 @@ function updateStatusTracking(string $status, string $phase, int $progress = 0, 
     if (file_put_contents($tempPath, $json . PHP_EOL, LOCK_EX) === false) return false;
     return rename($tempPath, $path);
 }
+
+function readStatusTracking(): array
+{
+    $path = statusTrackingPath();
+    if (!is_file($path)) return [];
+
+    $decoded = json_decode((string) file_get_contents($path), true);
+    return is_array($decoded) ? $decoded : [];
+}
