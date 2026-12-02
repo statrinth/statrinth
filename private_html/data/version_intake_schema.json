@@ -15,11 +15,20 @@
 		"version_name": {
 			"type": "string"
 		},
-		"game_version": {
-			"type": "string"
-		},
 		"version_type": {
 			"type": "string"
+		},
+		"first_game_version": {
+			"type": ["string", "null"]
+		},
+		"last_game_version": {
+			"type": ["string", "null"]
+		},
+		"game_versions": {
+			"type": "array",
+			"items": {
+				"type": "string"
+			}
 		}
 	},
 	"required": ["version_id", "project_id", "version_name"]

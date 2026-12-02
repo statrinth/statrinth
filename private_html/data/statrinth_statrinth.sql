@@ -73,7 +73,9 @@ CREATE TABLE `versions` (
   `version_id` char(8) NOT NULL,
   `project_id` char(8) NOT NULL,
   `version_name` varchar(1024) NOT NULL,
-  `game_version` varchar(32) DEFAULT NULL,
+  `first_game_version` varchar(32) DEFAULT NULL,
+  `last_game_version` varchar(32) DEFAULT NULL,
+  `game_versions` JSON DEFAULT NULL,
   `version_type` varchar(8) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
