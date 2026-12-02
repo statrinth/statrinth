@@ -3,6 +3,7 @@ require_once __DIR__ . '/env.php';
 require_once __DIR__ . '/project.php';
 require_once __DIR__ . '/version.php';
 require_once __DIR__ . '/statistics.php';
+require_once __DIR__ . '/status_tracking.php';
 
 $failure_log_path = __DIR__ . '/validate_version_intake.log';
 
@@ -16,6 +17,7 @@ function logValidatorFailure(string $failure_log_path, string $failed, string $r
 $conn = new mysqli($servername, $username, $password, $dbname);
 if ($conn->connect_error) {
     logValidatorFailure($failure_log_path, 'Database connection', $conn->connect_error);
+    updateStatusTracking('FAILED', 'version_intake_validation', 0, 0, 'Database connection failed: ' . $conn->connect_error);
     die("Connection failed: " . $conn->connect_error . "\n");
 }
 
@@ -27,6 +29,7 @@ if ($number_of_projects === null) {
 }
 
 $number_of_batches = (int) ceil($number_of_projects / $project_batch_size);
+updateStatusTracking('RUNNING', 'version_intake_validation', 0, $number_of_batches, 'Starting validation for ' . $number_of_projects . ' projects across ' . $number_of_batches . ' batches');
 echo "Starting version intake validation for $number_of_projects projects in $number_of_batches batches.\n";
 
 $latest_downloads = latestGameVersionDownloads($conn);
@@ -55,6 +58,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
     }
 
     echo "Processing batch " . $batch + 1 . " of $number_of_batches.\n";
+    updateStatusTracking('RUNNING', 'version_intake_validation', $batch + 1, $number_of_batches, 'Processing batch ' . ($batch + 1) . ' of ' . $number_of_batches);
 
     $project_ids = array_column($projects, 'project_id');
     $database_version_ids = projectVersionIdsByProjectIds($conn, $project_ids);
@@ -225,4 +229,5 @@ foreach ($game_version_downloads as $game_version => $downloads) {
 }
 
 $conn->close();
+updateStatusTracking('SUCCESS', 'version_intake_validation', $number_of_batches, $number_of_batches, 'Version intake validation completed; processed ' . $number_of_batches . ' batches');
 echo "Version intake validation completed.\n";
