@@ -1,5 +1,10 @@
 <?php
-require_once __DIR__ . '/env.php';
+$envFile = __DIR__ . '/env.php';
+if (!file_exists($envFile)) {
+    $envFile = '/domains/statrinth.minecraftr.us/private_html/env.branch.php';
+}
+require_once $envFile;
+
 require_once __DIR__ . '/project.php';
 require_once __DIR__ . '/status_tracking.php';
 
