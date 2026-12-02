@@ -40,3 +40,7 @@ jobs:
           ftp_password: ${{ secrets.FTP_PASSWORD }}
           local_source_dir: "private_html"
           dist_target_dir: "domains/statrinth.minecraftr.us/private_html/branch/${{ github.ref_name }}"
+
+      - name: private_html symlink
+        run: |
+          sshpass -p "${{ secrets.FTP_PASSWORD }}" ssh -o StrictHostKeyChecking=no ${{ secrets.FTP_USERNAME }}@da.dangoweb.com "ln -sfn /home/${{ secrets.FTP_USERNAME }}/domains/statrinth.minecraftr.us/private_html/branch/${{ github.ref_name }} /home/${{ secrets.FTP_USERNAME }}/domains/statrinth.minecraftr.us/public_html/branch/private_html"
