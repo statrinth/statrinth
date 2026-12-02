@@ -1,5 +1,10 @@
 <?php
-require_once '../private_html/env.php';
+$envFile = __DIR__ . '/../env.php';
+if (!file_exists($envFile)) {
+    $envFile = '/domains/statrinth.minecraftr.us/private_html/env.branch.php';
+}
+require_once $envFile;
+
 require_once '../private_html/project.php';
 
 $conn = new mysqli($servername, $username, $password, $dbname);

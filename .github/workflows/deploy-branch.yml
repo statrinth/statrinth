@@ -31,6 +31,8 @@ jobs:
           ftp_password: ${{ secrets.FTP_PASSWORD }}
           local_source_dir: "public_html"
           dist_target_dir: "domains/statrinth.minecraftr.us/public_html/branch/${{ github.ref_name }}/public_html"
+          delete: true
+          exclude: "'^branch/'"
 
       - name: Deploy private_html
         uses: kevinpainchaud/simple-ftp-deploy-action@v1.2.1
@@ -40,6 +42,8 @@ jobs:
           ftp_password: ${{ secrets.FTP_PASSWORD }}
           local_source_dir: "private_html"
           dist_target_dir: "domains/statrinth.minecraftr.us/private_html/branch/${{ github.ref_name }}/private_html"
+          delete: true
+          exclude: "'^env.php' '^env.branch.php' '^last_intake_success' '^validate_version_intake.log' '^intake_status' '^archive/'"
           
       - name: Setup SSH
         uses: webfactory/ssh-agent@v0.5.3

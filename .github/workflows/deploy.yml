@@ -43,4 +43,4 @@ jobs:
           local_source_dir: "private_html"
           dist_target_dir: "domains/statrinth.minecraftr.us/private_html"
           delete: true
-          exclude: "'^env.php' '^last_intake_success' '^validate_version_intake.log' '^intake_status' '^archive/'"
+          exclude: "'^env.php' '^env.branch.php' '^last_intake_success' '^validate_version_intake.log' '^intake_status' '^archive/'"
