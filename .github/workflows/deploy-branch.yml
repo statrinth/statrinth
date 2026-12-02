@@ -30,7 +30,7 @@ jobs:
           ftp_username: ${{ secrets.FTP_USERNAME }}
           ftp_password: ${{ secrets.FTP_PASSWORD }}
           local_source_dir: "public_html"
-          dist_target_dir: "domains/statrinth.minecraftr.us/public_html/branch/${{ github.ref_name }}"
+          dist_target_dir: "domains/statrinth.minecraftr.us/public_html/branch/${{ github.ref_name }}/public_html"
 
       - name: Deploy private_html
         uses: kevinpainchaud/simple-ftp-deploy-action@v1.2.1
@@ -39,7 +39,7 @@ jobs:
           ftp_username: ${{ secrets.FTP_USERNAME }}
           ftp_password: ${{ secrets.FTP_PASSWORD }}
           local_source_dir: "private_html"
-          dist_target_dir: "domains/statrinth.minecraftr.us/private_html/branch/${{ github.ref_name }}"
+          dist_target_dir: "domains/statrinth.minecraftr.us/private_html/branch/${{ github.ref_name }}/private_html"
           
       - name: Setup SSH
         uses: webfactory/ssh-agent@v0.5.3
@@ -58,5 +58,5 @@ jobs:
           ssh -o BatchMode=yes \
             "${SSH_USER}@da.dangoweb.com" \
             "ln -sfn \
-            '/home/${SSH_USER}/domains/statrinth.minecraftr.us/private_html/branch/${BRANCH_NAME}' \
+            '/home/${SSH_USER}/domains/statrinth.minecraftr.us/private_html/branch/${BRANCH_NAME}/private_html' \
             '/home/${SSH_USER}/domains/statrinth.minecraftr.us/public_html/branch/${BRANCH_NAME}/private_html'"
