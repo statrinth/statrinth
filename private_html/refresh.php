@@ -17,9 +17,14 @@ if (!flock($refreshLock, LOCK_EX | LOCK_NB)) {
 
 $currentStatus = readStatusTracking();
 if (($currentStatus['status'] ?? '') === 'RUNNING') {
-    fclose($refreshLock);
-    echo "Refresh skipped: intake_status reports a run is already occurring.\n";
-    exit(0);
+    $updatedAt = isset($currentStatus['updated_at']) ? strtotime($currentStatus['updated_at']) : false;
+    if ($updatedAt !== false && $updatedAt > time() - 1800) {
+        fclose($refreshLock);
+        echo "Refresh skipped: intake_status was updated within the last 30 minutes.\n";
+        exit(0);
+    }
+
+    echo "Stale RUNNING status detected; starting a new refresh run.\n";
 }
 
 register_shutdown_function(static function (): void {
