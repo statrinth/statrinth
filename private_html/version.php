@@ -220,7 +220,7 @@ function openVersionsStream(array $version_ids): array
     return openModrinthStream($url);
 }
 
-function fetchVersionIntakeData(array $version_ids): array
+function fetchVersionIntakeData(array $version_ids, ?callable $on_batch = null): array
 {
     $version_ids = array_values(array_unique($version_ids));
     $version_batches = array_chunk($version_ids, 100);
@@ -236,6 +236,7 @@ function fetchVersionIntakeData(array $version_ids): array
         }
 
         $api_error = null;
+        $batch_versions = [];
         foreach (streamProjectVersionObjects($stream) as $version) {
             if (!is_array($version) || isset($version['error']) || !isset($version['id'], $version['project_id'], $version['name'], $version['version_type'])) {
                 $api_error = is_array($version) && isset($version['error']) ? $version['error'] : 'Invalid version data';
@@ -243,7 +244,7 @@ function fetchVersionIntakeData(array $version_ids): array
             }
 
             $game_versions = $version['game_versions'] ?? [];
-            $versions[] = [
+            $normalized = [
                 'id' => $version['id'],
                 'name' => $version['name'],
                 'type' => $version['version_type'],
@@ -254,13 +255,19 @@ function fetchVersionIntakeData(array $version_ids): array
                 'discontinued' => 0,
                 'downloads' => $version['downloads'] ?? 0
             ];
+
+            $batch_versions[] = $normalized;
+            if ($on_batch === null) $versions[] = $normalized;
         }
         fclose($stream);
 
         if ($api_error !== null) return ['versions' => null, 'error' => $api_error];
+        if ($on_batch !== null) $on_batch($batch_versions);
+
+        unset($batch_versions);
     }
 
-    return ['versions' => $versions, 'error' => null];
+    return ['versions' => $on_batch === null ? $versions : [], 'error' => null];
 }
 
 function streamProjectVersionObjects($stream)

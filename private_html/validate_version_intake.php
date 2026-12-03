@@ -133,91 +133,112 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
 
         echo "{$project['project_name']} ($project_id): remote " . count($remote_version_ids) . ", database " . count($local_version_ids) . ", new " . count($new_version_ids) . ", removed " . count($removed_version_ids) . ".\n";
 
-        $all_version_ids = array_merge($all_version_ids, $remote_version_ids);
+        foreach ($remote_version_ids as $version_id) {
+            $all_version_ids[$version_id] = true;
+        }
         $projects_to_sync[$project_id] = [
             'project' => $project,
-            'version_ids' => $remote_version_ids,
-            'new_version_ids' => $new_version_ids,
-            'removed_version_ids' => $removed_version_ids
+            'version_ids' => $remote_version_ids
         ];
     }
 }
 
-$all_version_ids = array_values(array_unique($all_version_ids));
+$all_version_ids = array_keys($all_version_ids);
 if (!$all_version_ids) {
     echo "No remote version IDs found.\n";
     logValidatorFailure($failure_log_path, 'Global version IDs', 'No usable version IDs were discovered across remote projects');
 } else {
-    $fetch_result = fetchVersionIntakeData($all_version_ids);
+    $versions_by_project = [];
+
+    $syncProject = static function (string $project_id, array $project_data, array $project_versions) use (&$projects_to_sync, $conn, $failure_log_path): bool {
+        $expected_count = count($project_data['version_ids']);
+
+        foreach ($project_versions as $project_version) {
+            if (!isset($project_version['game_versions']) || !is_array($project_version['game_versions'])) {
+                echo "Version {$project_version['id']} for project $project_id is missing or has invalid game_versions. Skipping project sync.\n";
+                logValidatorFailure($failure_log_path, "Version {$project_version['id']} for project $project_id", 'The fetched version is missing game_versions or it is not an array');
+                unset($projects_to_sync[$project_id]);
+                return false;
+            }
+            foreach ($project_version['game_versions'] as $game_version) {
+                if (!is_string($game_version)) {
+                    echo "Version {$project_version['id']} for project $project_id has invalid game_versions entry. Skipping project sync.\n";
+                    logValidatorFailure($failure_log_path, "Version {$project_version['id']} for project $project_id", 'A game_versions entry is not a string');
+                    unset($projects_to_sync[$project_id]);
+                    return false;
+                }
+            }
+        }
+
+        if (!$conn->begin_transaction()) {
+            echo "Could not start database transaction for $project_id. Skipping.\n";
+            logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Could not start the database transaction');
+            unset($projects_to_sync[$project_id]);
+            return false;
+        }
+
+        deleteProjectVersions($conn, $project_id);
+        if (updateVersions($conn, array_values($project_versions)) && $conn->commit()) {
+            echo "Synced $expected_count remote versions for {$project_data['project']['project_name']} ($project_id).\n";
+            unset($projects_to_sync[$project_id]);
+            return true;
+        }
+
+        $conn->rollback();
+        echo "Database sync failed for $project_id; changes rolled back.\n";
+        logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Bulk version upsert or database commit failed; changes were rolled back');
+        unset($projects_to_sync[$project_id]);
+        return false;
+    };
+
+    $fetch_result = fetchVersionIntakeData(
+        $all_version_ids,
+        static function (array $batch_versions) use (&$projects_to_sync, &$versions_by_project, &$game_versions_observed, &$game_version_downloads, $syncProject): void {
+            foreach ($batch_versions as $version) {
+                if (isset($version['game_versions']) && is_array($version['game_versions'])) {
+                    foreach ($version['game_versions'] as $game_version) {
+                        if (!is_string($game_version)) continue;
+                        $downloads = (int) ($version['downloads'] ?? 0);
+                        if (!isset($game_versions_observed[$game_version])) {
+                            $game_versions_observed[$game_version] = true;
+                            $game_version_downloads[$game_version] = $downloads;
+                        } else {
+                            $game_version_downloads[$game_version] += $downloads;
+                        }
+                    }
+                }
+
+                $project_id = $version['project_id'] ?? '';
+                if ($project_id === '' || !isset($projects_to_sync[$project_id])) continue;
+
+                $versions_by_project[$project_id][$version['id']] = $version;
+                $expected_count = count($projects_to_sync[$project_id]['version_ids']);
+
+                if (count($versions_by_project[$project_id]) === $expected_count) {
+                    $syncProject($project_id, $projects_to_sync[$project_id], $versions_by_project[$project_id]);
+                    unset($versions_by_project[$project_id]);
+                }
+            }
+        }
+    );
+
     if ($fetch_result['error'] !== null) {
-        echo "Could not fetch global bulk version details: {$fetch_result['error']}. Skipping version sync.\n";
+        echo "Could not fetch global bulk version details: {$fetch_result['error']}. Skipping remaining version sync.\n";
         logValidatorFailure($failure_log_path, 'Global bulk version details', $fetch_result['error']);
-    } else {
-        $requested_version_ids = array_fill_keys($all_version_ids, true);
-        $versions_by_project = [];
+    }
 
-        foreach ($fetch_result['versions'] as $version) {
-            if (!isset($requested_version_ids[$version['id']])) continue;
+    foreach ($projects_to_sync as $project_id => $project_data) {
+        $project_versions = $versions_by_project[$project_id] ?? [];
+        $expected_count = count($project_data['version_ids']);
 
-            if (isset($version['game_versions']) && is_array($version['game_versions'])) {
-                foreach ($version['game_versions'] as $game_version) {
-                    if (!is_string($game_version)) continue;
-                    $downloads = (int) ($version['downloads'] ?? 0);
-                    if (!isset($game_versions_observed[$game_version])) {
-                        $game_versions_observed[$game_version] = true;
-                        $game_version_downloads[$game_version] = $downloads;
-                    } else {
-                        $game_version_downloads[$game_version] += $downloads;
-                    }
-                }
-            }
-
-            if (isset($projects_to_sync[$version['project_id']])) {
-                $versions_by_project[$version['project_id']][$version['id']] = $version;
-            }
+        if ($expected_count === 0) {
+            $syncProject($project_id, $project_data, []);
+            continue;
         }
 
-        foreach ($projects_to_sync as $project_id => $project_data) {
-            $expected_count = count($project_data['version_ids']);
-            $project_versions = $versions_by_project[$project_id] ?? [];
-
-            if (count($project_versions) !== $expected_count) {
-                $reason = 'Expected ' . $expected_count . ' version details but fetched ' . count($project_versions);
-                echo "Fetched " . count($project_versions) . " of $expected_count versions for {$project_data['project']['project_name']} ($project_id). Skipping incomplete sync.\n";
-                logValidatorFailure($failure_log_path, "Project $project_id version sync", $reason);
-                continue;
-            }
-
-            foreach ($project_versions as $project_version) {
-                if (!isset($project_version['game_versions']) || !is_array($project_version['game_versions'])) {
-                    echo "Version {$project_version['id']} for project $project_id is missing or has invalid game_versions. Skipping project sync.\n";
-                    logValidatorFailure($failure_log_path, "Version {$project_version['id']} for project $project_id", 'The fetched version is missing game_versions or it is not an array');
-                    continue 2;
-                }
-                foreach ($project_version['game_versions'] as $game_version) {
-                    if (!is_string($game_version)) {
-                        echo "Version {$project_version['id']} for project $project_id has invalid game_versions entry. Skipping project sync.\n";
-                        logValidatorFailure($failure_log_path, "Version {$project_version['id']} for project $project_id", 'A game_versions entry is not a string');
-                        continue 3;
-                    }
-                }
-            }
-
-            if (!$conn->begin_transaction()) {
-                echo "Could not start database transaction for $project_id. Skipping.\n";
-                logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Could not start the database transaction');
-                continue;
-            }
-
-            deleteProjectVersions($conn, $project_id);
-            if (updateVersions($conn, array_values($project_versions)) && $conn->commit()) {
-                echo "Synced $expected_count remote versions for {$project_data['project']['project_name']} ($project_id).\n";
-            } else {
-                $conn->rollback();
-                echo "Database sync failed for $project_id; changes rolled back.\n";
-                logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Bulk version upsert or database commit failed; changes were rolled back');
-            }
-        }
+        $reason = 'Expected ' . $expected_count . ' version details but fetched ' . count($project_versions);
+        echo "Fetched " . count($project_versions) . " of $expected_count versions for {$project_data['project']['project_name']} ($project_id). Skipping incomplete sync.\n";
+        logValidatorFailure($failure_log_path, "Project $project_id version sync", $reason);
     }
 }
 
