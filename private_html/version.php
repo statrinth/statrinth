@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/modrinth_rate_limit.php';
 
 function allVersions(mysqli $conn, int $skip = 0, int $limit = PHP_INT_MAX): ?array
 {
@@ -158,38 +159,36 @@ function updateVersion(mysqli $conn, array $intake_data)
 
 function openModrinthStream(string $url): array
 {
-    static $request_times = [];
+    for ($attempt = 0; $attempt < 3; $attempt++) {
+        modrinthRateLimitBeforeRequest();
 
-    while (true) {
-        $now = microtime(true);
-        while ($request_times && $request_times[0] <= $now - 60) {
-            array_shift($request_times);
+        $stream = @fopen($url, 'r', false, stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'header' => "User-Agent: Statrinth/1.0\r\nContent-Type: application/json\r\n",
+                'ignore_errors' => true
+            ]
+        ]));
+
+        if ($stream === false) return ['stream' => false, 'status' => 0];
+
+        $metadata = stream_get_meta_data($stream);
+        $headers = $metadata['wrapper_data'] ?? [];
+        modrinthRateLimitObserveHeaders($headers);
+
+        $status = 0;
+        foreach ($headers as $header) {
+            if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $status = (int) $matches[1];
         }
 
-        if (count($request_times) < 275) break;
+        if ($status !== 429) return ['stream' => $stream, 'status' => $status];
 
-        $wait_microseconds = (int) ceil(($request_times[0] + 60 - $now) * 1000000);
-        if ($wait_microseconds > 0) usleep($wait_microseconds);
-    }
-    $request_times[] = microtime(true);
-
-    $stream = @fopen($url, 'r', false, stream_context_create([
-        'http' => [
-            'method' => 'GET',
-            'header' => "User-Agent: Statrinth/1.0\r\nContent-Type: application/json\r\n",
-            'ignore_errors' => true
-        ]
-    ]));
-
-    if ($stream === false) return ['stream' => false, 'status' => 0];
-
-    $metadata = stream_get_meta_data($stream);
-    $status = 0;
-    foreach ($metadata['wrapper_data'] ?? [] as $header) {
-        if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $status = (int) $matches[1];
+        fclose($stream);
+        $reset = (int) ($GLOBALS['modrinthRateLimitState']['reset'] ?? 1);
+        usleep((int) (ceil($reset + 1) * 1000000));
     }
 
-    return ['stream' => $stream, 'status' => $status];
+    return ['stream' => false, 'status' => 429];
 }
 
 function openProjectVersionStream(string $project_id, ?int $limit = null, int $offset = 0): array
