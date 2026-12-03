@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/modrinth_rate_limit.php';
 
 function allVersions(mysqli $conn, int $skip = 0, int $limit = PHP_INT_MAX): ?array
 {
@@ -158,38 +159,36 @@ function updateVersion(mysqli $conn, array $intake_data)
 
 function openModrinthStream(string $url): array
 {
-    static $request_times = [];
+    for ($attempt = 0; $attempt < 3; $attempt++) {
+        modrinthRateLimitBeforeRequest();
 
-    while (true) {
-        $now = microtime(true);
-        while ($request_times && $request_times[0] <= $now - 60) {
-            array_shift($request_times);
+        $stream = @fopen($url, 'r', false, stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'header' => "User-Agent: Statrinth/1.0\r\nContent-Type: application/json\r\n",
+                'ignore_errors' => true
+            ]
+        ]));
+
+        if ($stream === false) return ['stream' => false, 'status' => 0];
+
+        $metadata = stream_get_meta_data($stream);
+        $headers = $metadata['wrapper_data'] ?? [];
+        modrinthRateLimitObserveHeaders($headers);
+
+        $status = 0;
+        foreach ($headers as $header) {
+            if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $status = (int) $matches[1];
         }
 
-        if (count($request_times) < 275) break;
+        if ($status !== 429) return ['stream' => $stream, 'status' => $status];
 
-        $wait_microseconds = (int) ceil(($request_times[0] + 60 - $now) * 1000000);
-        if ($wait_microseconds > 0) usleep($wait_microseconds);
-    }
-    $request_times[] = microtime(true);
-
-    $stream = @fopen($url, 'r', false, stream_context_create([
-        'http' => [
-            'method' => 'GET',
-            'header' => "User-Agent: Statrinth/1.0\r\nContent-Type: application/json\r\n",
-            'ignore_errors' => true
-        ]
-    ]));
-
-    if ($stream === false) return ['stream' => false, 'status' => 0];
-
-    $metadata = stream_get_meta_data($stream);
-    $status = 0;
-    foreach ($metadata['wrapper_data'] ?? [] as $header) {
-        if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $status = (int) $matches[1];
+        fclose($stream);
+        $reset = (int) ($GLOBALS['modrinthRateLimitState']['reset'] ?? 1);
+        usleep((int) (ceil($reset + 1) * 1000000));
     }
 
-    return ['stream' => $stream, 'status' => $status];
+    return ['stream' => false, 'status' => 429];
 }
 
 function openProjectVersionStream(string $project_id, ?int $limit = null, int $offset = 0): array
@@ -221,7 +220,7 @@ function openVersionsStream(array $version_ids): array
     return openModrinthStream($url);
 }
 
-function fetchVersionIntakeData(array $version_ids): array
+function fetchVersionIntakeData(array $version_ids, ?callable $on_batch = null): array
 {
     $version_ids = array_values(array_unique($version_ids));
     $version_batches = array_chunk($version_ids, 100);
@@ -237,6 +236,7 @@ function fetchVersionIntakeData(array $version_ids): array
         }
 
         $api_error = null;
+        $batch_versions = [];
         foreach (streamProjectVersionObjects($stream) as $version) {
             if (!is_array($version) || isset($version['error']) || !isset($version['id'], $version['project_id'], $version['name'], $version['version_type'])) {
                 $api_error = is_array($version) && isset($version['error']) ? $version['error'] : 'Invalid version data';
@@ -244,7 +244,7 @@ function fetchVersionIntakeData(array $version_ids): array
             }
 
             $game_versions = $version['game_versions'] ?? [];
-            $versions[] = [
+            $normalized = [
                 'id' => $version['id'],
                 'name' => $version['name'],
                 'type' => $version['version_type'],
@@ -255,13 +255,19 @@ function fetchVersionIntakeData(array $version_ids): array
                 'discontinued' => 0,
                 'downloads' => $version['downloads'] ?? 0
             ];
+
+            $batch_versions[] = $normalized;
+            if ($on_batch === null) $versions[] = $normalized;
         }
         fclose($stream);
 
         if ($api_error !== null) return ['versions' => null, 'error' => $api_error];
+        if ($on_batch !== null) $on_batch($batch_versions);
+
+        unset($batch_versions);
     }
 
-    return ['versions' => $versions, 'error' => null];
+    return ['versions' => $on_batch === null ? $versions : [], 'error' => null];
 }
 
 function streamProjectVersionObjects($stream)
