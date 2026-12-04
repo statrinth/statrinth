@@ -60,7 +60,7 @@ if ($version_id_path === false) {
     logValidatorFailure($failure_log_path, 'Global version IDs', 'Could not create temporary version ID queue');
     die("Unable to create temporary version ID queue.\n");
 }
-$version_id_stream = fopen($version_id_path, 'wb');
+$version_id_stream = fopen($version_id_path, 'w+b');
 if ($version_id_stream === false) {
     @unlink($version_id_path);
     logValidatorFailure($failure_log_path, 'Global version IDs', 'Could not open temporary version ID queue');
@@ -72,10 +72,12 @@ register_shutdown_function(static function () use (&$version_id_stream, $version
 });
 $projects_to_sync = [];
 $total_remote_version_ids = 0;
+$statistics_collection_complete = true;
 
 for ($batch = 0; $batch < $number_of_batches; $batch++) {
     $projects = allProjects($conn, $batch * $project_batch_size, $project_batch_size);
     if ($projects === null) {
+        $statistics_collection_complete = false;
         $message = "Unable to read project batch " . $batch + 1 . ". Skipping.";
         echo $message . "\n";
         logValidatorFailure($failure_log_path, "Project batch " . $batch + 1, 'Database query failed while loading up to 100 projects');
@@ -91,6 +93,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
     $projects_stream = $projects_response['stream'];
     $upstream_status = $projects_response['status'];
     if ($projects_stream === false || $upstream_status < 200 || $upstream_status >= 300) {
+        $statistics_collection_complete = false;
         if (is_resource($projects_stream)) fclose($projects_stream);
         echo "Unable to fetch remote projects for this batch. HTTP response code: $upstream_status. Skipping.\n";
         logValidatorFailure($failure_log_path, "Project batch " . $batch + 1, "Bulk project API request failed with HTTP response code $upstream_status");
@@ -101,6 +104,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
     fclose($projects_stream);
     $remote_projects = json_decode($projects_json, true);
     if (!is_array($remote_projects) || !array_is_list($remote_projects)) {
+        $statistics_collection_complete = false;
         echo "Invalid remote project response for this batch. Skipping.\n";
         logValidatorFailure($failure_log_path, "Project batch " . $batch + 1, 'Bulk project API returned invalid JSON or an unexpected response shape');
         continue;
@@ -118,6 +122,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
         if (!isset($remote_projects_by_id[$project_id])) {
             echo "No valid remote project data for {$project['project_name']} ($project_id). Removing project and versions.\n";
             if (!$conn->begin_transaction()) {
+                $statistics_collection_complete = false;
                 echo "Could not start database transaction for $project_id. Skipping removal.\n";
                 logValidatorFailure($failure_log_path, "Project $project_id removal", 'Could not start the database transaction');
                 continue;
@@ -129,6 +134,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
                 echo "Removed project and versions for $project_id.\n";
             } else {
                 $conn->rollback();
+                $statistics_collection_complete = false;
                 echo "Could not remove project $project_id; changes rolled back.\n";
                 logValidatorFailure($failure_log_path, "Project $project_id removal", 'Database commit failed; version and project deletion was rolled back');
             }
@@ -173,6 +179,7 @@ if ($total_remote_version_ids === 0) {
 $versions_by_project = [];
 $version_detail_chunks = 0;
 $total_version_detail_chunks = (int) ceil($total_remote_version_ids / 100);
+$version_fetch_failed = false;
 
 $syncProject = static function (string $project_id, int $expected_count, array $project_versions) use (&$projects_to_sync, $conn, $failure_log_path, $only_errors): bool {
     foreach ($project_versions as $project_version) {
@@ -225,7 +232,7 @@ if ($total_remote_version_ids > 0) {
 
     $fetch_result = fetchVersionIntakeData(
         $version_records(),
-        static function (array $batch_versions, array $completed_project_ids) use (&$projects_to_sync, &$versions_by_project, &$game_versions_observed, &$game_version_downloads, &$version_detail_chunks, $total_version_detail_chunks, $failure_log_path, $syncProject): void {
+        static function (array $batch_versions, array $completed_project_ids) use (&$projects_to_sync, &$versions_by_project, &$game_versions_observed, &$game_version_downloads, &$version_detail_chunks, &$statistics_collection_complete, $total_version_detail_chunks, $failure_log_path, $syncProject): void {
             $version_detail_chunks++;
             updateStatusTracking('RUNNING', 'version_intake_validation', $version_detail_chunks, $total_version_detail_chunks, 'Processing global version detail batch ' . $version_detail_chunks . ' of ' . $total_version_detail_chunks);
 
@@ -255,6 +262,7 @@ if ($total_remote_version_ids > 0) {
                 if (count($project_versions) === $expected_count) {
                     $syncProject($project_id, $expected_count, $project_versions);
                 } else {
+                    $statistics_collection_complete = false;
                     echo "Fetched " . count($project_versions) . " of $expected_count versions for project $project_id. Skipping incomplete sync.\n";
                     logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Expected ' . $expected_count . ' version details but fetched ' . count($project_versions));
                     unset($projects_to_sync[$project_id]);
@@ -265,6 +273,8 @@ if ($total_remote_version_ids > 0) {
     );
 
     if ($fetch_result['error'] !== null) {
+        $version_fetch_failed = true;
+        $statistics_collection_complete = false;
         echo "Could not fetch global bulk version details: {$fetch_result['error']}. Skipping remaining version sync.\n";
         logValidatorFailure($failure_log_path, 'Global bulk version details', $fetch_result['error']);
     }
@@ -274,6 +284,8 @@ fclose($version_id_stream);
 @unlink($version_id_path);
 
 foreach ($projects_to_sync as $project_id => $expected_count) {
+    if ($version_fetch_failed && $expected_count > 0) continue;
+
     $project_versions = $versions_by_project[$project_id] ?? [];
 
     if ($expected_count === 0) {
@@ -282,8 +294,17 @@ foreach ($projects_to_sync as $project_id => $expected_count) {
     }
 
     $reason = 'Expected ' . $expected_count . ' version details but fetched ' . count($project_versions);
+    $statistics_collection_complete = false;
     echo "Fetched " . count($project_versions) . " of $expected_count versions for project $project_id. Skipping incomplete sync.\n";
     logValidatorFailure($failure_log_path, "Project $project_id version sync", $reason);
+}
+
+if (!$statistics_collection_complete) {
+    $conn->close();
+    updateStatusTracking('FAILED', 'version_intake_validation', 0, $number_of_batches, 'Statistics collection skipped because project or version data was incomplete');
+    http_response_code(500);
+    echo "Statistics collection skipped because project or version data was incomplete.\n";
+    exit(1);
 }
 
 $collection_time = date('Y-m-d H:i:s');
