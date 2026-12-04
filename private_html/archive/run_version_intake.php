@@ -4,9 +4,7 @@ while (ob_get_level() > 0) ob_end_flush();
 ob_implicit_flush(true);
 
 $envFile = __DIR__ . '/../env.php';
-if (!file_exists($envFile)) {
-    $envFile = '/domains/statrinth.minecraftr.us/private_html/env.branch.php';
-}
+if (!file_exists($envFile)) $envFile = '/domains/statrinth.minecraftr.us/private_html/env.branch.php';
 require_once $envFile;
 
 require_once '../../private_html/project.php';
