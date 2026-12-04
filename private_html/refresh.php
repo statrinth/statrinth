@@ -27,6 +27,12 @@ if (($currentStatus['status'] ?? '') === 'RUNNING') {
     echo "Stale RUNNING status detected; starting a new refresh run.\n";
 }
 
+$only_errors = false;
+if (count($argv) === 2 && $argv[1] === 'only-errors') {
+    $only_errors = true;
+    echo "Running refresh in only-errors mode.\n";
+}
+
 register_shutdown_function(static function (): void {
     $error = error_get_last();
     if ($error !== null && in_array($error['type'] ?? 0, [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {

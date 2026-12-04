@@ -17,6 +17,8 @@ if ($conn->connect_error) {
 
 updateStatusTracking('RUNNING', 'mod_intake', 0, 0, 'Starting project mod intake');
 
+$only_errors = $only_errors ?? false;
+
 // Get total hits from Modrinth API
 $request_result = modrinthRateLimitGetContents(
     'https://api.modrinth.com/v2/search?query=&facets=%5B%5B%22project_type%3Amod%22%5D%5D&index=downloads&offset=0&limit=1',
@@ -47,7 +49,7 @@ echo "Skipping first $skip_pages pages.\n";
 echo "Estimated time remaining: $estimated_time seconds\n";
 
 for ($i = $skip_pages; $i < $runs; $i++) {
-    echo "Processing batch " . $i + 1 . " of " . $runs . "\n";
+    if (!$only_errors) echo "Processing batch " . $i + 1 . " of " . $runs . "\n";
     updateStatusTracking('RUNNING', 'mod_intake', $i + 1, (int) $runs, 'Processing batch ' . ($i + 1) . ' of ' . $runs);
 
     $request_result = modrinthRateLimitGetContents(
@@ -72,7 +74,7 @@ for ($i = $skip_pages; $i < $runs; $i++) {
     }
 
     if (updateProjects($conn, $projects_to_update)) {
-        echo "Updated " . count($projects_to_update) . " projects in batch " . $i + 1 . ".\n";
+        if (!$only_errors) echo "Updated " . count($projects_to_update) . " projects in batch " . $i + 1 . ".\n";
         updateStatusTracking('RUNNING', 'mod_intake', $i + 1, (int) $runs, 'Updated batch ' . ($i + 1) . ' of ' . $runs);
     } else {
         echo "Failed to update projects in batch " . $i + 1 . ".\n";

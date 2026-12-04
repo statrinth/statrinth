@@ -12,6 +12,8 @@ require_once __DIR__ . '/status_tracking.php';
 
 $failure_log_path = __DIR__ . '/validate_version_intake.log';
 
+$only_errors = $only_errors ?? false;
+
 function logValidatorFailure(string $failure_log_path, string $failed, string $reason): void
 {
     $timestamp = date(DATE_ATOM);
@@ -80,7 +82,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
         continue;
     }
 
-    echo "Processing project batch " . $batch + 1 . " of $number_of_batches.\n";
+    if (!$only_errors) echo "Processing project batch " . $batch + 1 . " of $number_of_batches.\n";
     updateStatusTracking('RUNNING', 'version_intake_validation', $batch + 1, $number_of_batches, 'Discovering projects in batch ' . $batch + 1 . ' of ' . $number_of_batches);
 
     $project_ids = array_column($projects, 'project_id');
@@ -136,7 +138,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
         $remote_version_ids = array_values(array_unique(array_filter($remote_projects_by_id[$project_id]['versions'], 'is_string')));
         sort($remote_version_ids, SORT_STRING);
 
-        echo "{$project['project_name']} ($project_id): refreshing " . count($remote_version_ids) . " remote versions.\n";
+        if (!$only_errors) echo "{$project['project_name']} ($project_id): refreshing " . count($remote_version_ids) . " remote versions.\n";
 
         $projects_to_sync[$project_id] = count($remote_version_ids);
         $last_index = count($remote_version_ids) - 1;
@@ -172,7 +174,7 @@ $versions_by_project = [];
 $version_detail_chunks = 0;
 $total_version_detail_chunks = (int) ceil($total_remote_version_ids / 100);
 
-$syncProject = static function (string $project_id, int $expected_count, array $project_versions) use (&$projects_to_sync, $conn, $failure_log_path): bool {
+$syncProject = static function (string $project_id, int $expected_count, array $project_versions) use (&$projects_to_sync, $conn, $failure_log_path, $only_errors): bool {
     foreach ($project_versions as $project_version) {
         if (!isset($project_version['game_versions']) || !is_array($project_version['game_versions'])) {
             echo "Version {$project_version['id']} for project $project_id is missing or has invalid game_versions. Skipping project sync.\n";
@@ -199,7 +201,7 @@ $syncProject = static function (string $project_id, int $expected_count, array $
 
     deleteProjectVersions($conn, $project_id);
     if (updateVersions($conn, array_values($project_versions)) && $conn->commit()) {
-        echo "Synced $expected_count remote versions for project $project_id.\n";
+        if (!$only_errors) echo "Synced $expected_count remote versions for project $project_id.\n";
         unset($projects_to_sync[$project_id]);
         return true;
     }
@@ -287,7 +289,7 @@ foreach ($projects_to_sync as $project_id => $expected_count) {
 $collection_time = date('Y-m-d H:i:s');
 foreach ($game_version_downloads as $game_version => $downloads) {
     if (addStatistic($conn, $game_version, $downloads, $collection_time)) {
-        echo "Added statistic for game version $game_version with downloads $downloads at $collection_time.\n";
+        if (!$only_errors) "Added statistic for game version $game_version with downloads $downloads at $collection_time.\n";
     } else {
         echo "Failed to add statistic for game version $game_version with downloads $downloads at $collection_time.\n";
         logValidatorFailure($failure_log_path, "Statistics insert for game version $game_version", "Download count $downloads could not be inserted for collection time $collection_time");
