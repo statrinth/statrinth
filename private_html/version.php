@@ -220,19 +220,24 @@ function openVersionsStream(array $version_ids): array
     return openModrinthStream($url);
 }
 
-function fetchVersionIntakeData(array $version_ids, ?callable $on_batch = null): array
+function fetchVersionIntakeData(iterable $version_records, ?callable $on_batch = null): array
 {
-    $version_ids = array_values(array_unique($version_ids));
-    $version_batches = array_chunk($version_ids, 100);
     $versions = [];
+    $batch = [];
+    $completed_project_ids = [];
 
-    foreach ($version_batches as $batch) {
-        $response = openVersionsStream($batch);
+    $processBatch = static function (array $records, array $completed_ids) use (&$versions, $on_batch): ?string {
+        $batch_ids = [];
+        foreach ($records as $record) {
+            $batch_ids[] = is_array($record) ? $record['version_id'] : $record;
+        }
+
+        $response = openVersionsStream($batch_ids);
         $stream = $response['stream'];
         $status = $response['status'];
         if ($stream === false || $status < 200 || $status >= 300) {
             if (is_resource($stream)) fclose($stream);
-            return ['versions' => null, 'error' => "HTTP response code: $status"];
+            return "HTTP response code: $status";
         }
 
         $api_error = null;
@@ -244,7 +249,7 @@ function fetchVersionIntakeData(array $version_ids, ?callable $on_batch = null):
             }
 
             $game_versions = $version['game_versions'] ?? [];
-            $normalized = [
+            $batch_versions[] = [
                 'id' => $version['id'],
                 'name' => $version['name'],
                 'type' => $version['version_type'],
@@ -255,16 +260,39 @@ function fetchVersionIntakeData(array $version_ids, ?callable $on_batch = null):
                 'discontinued' => 0,
                 'downloads' => $version['downloads'] ?? 0
             ];
-
-            $batch_versions[] = $normalized;
-            if ($on_batch === null) $versions[] = $normalized;
         }
         fclose($stream);
 
-        if ($api_error !== null) return ['versions' => null, 'error' => $api_error];
-        if ($on_batch !== null) $on_batch($batch_versions);
+        if ($api_error !== null) return $api_error;
+        if ($on_batch === null) {
+            foreach ($batch_versions as $version) $versions[] = $version;
+        } else {
+            $on_batch($batch_versions, $completed_ids);
+        }
 
-        unset($batch_versions);
+        return null;
+    };
+
+    foreach ($version_records as $record) {
+        if (is_array($record)) {
+            if (!isset($record['project_id'], $record['version_id'])) continue;
+            $batch[] = $record;
+            if (!empty($record['last'])) $completed_project_ids[] = $record['project_id'];
+        } else {
+            $batch[] = (string) $record;
+        }
+
+        if (count($batch) === 100) {
+            $error = $processBatch($batch, $completed_project_ids);
+            if ($error !== null) return ['versions' => null, 'error' => $error];
+            $batch = [];
+            $completed_project_ids = [];
+        }
+    }
+
+    if ($batch) {
+        $error = $processBatch($batch, $completed_project_ids);
+        if ($error !== null) return ['versions' => null, 'error' => $error];
     }
 
     return ['versions' => $on_batch === null ? $versions : [], 'error' => null];
