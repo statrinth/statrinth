@@ -40,7 +40,7 @@ register_shutdown_function(static function (): void {
     }
 });
 
-updateStatusTracking('RUNNING', 'refresh', 0, 2, 'Starting refresh run');
+updateStatusTracking('RUNNING', 'refresh', 0, 2, 'Starting refresh run', true);
 
 updateStatusTracking('RUNNING', 'mod_intake', 0, 2, 'Starting project mod intake');
 require __DIR__ . '/mod_intake.php';

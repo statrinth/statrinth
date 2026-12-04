@@ -5,7 +5,7 @@ function statusTrackingPath(): string
     return __DIR__ . '/intake_status';
 }
 
-function updateStatusTracking(string $status, string $phase, int $progress = 0, int $total = 0, string $detail = ''): bool
+function updateStatusTracking(string $status, string $phase, int $progress = 0, int $total = 0, string $detail = '', bool $start = false): bool
 {
     $path = statusTrackingPath();
     $existing = [];
@@ -14,7 +14,7 @@ function updateStatusTracking(string $status, string $phase, int $progress = 0, 
         if (is_array($decoded)) $existing = $decoded;
     }
 
-    $startedAt = $existing['started_at'] ?? date(DATE_ATOM);
+    $startedAt = $start ? date(DATE_ATOM) : $existing['started_at'] ?? date(DATE_ATOM);
     $payload = [
         'status' => $status,
         'phase' => $phase,
