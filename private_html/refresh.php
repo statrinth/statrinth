@@ -69,7 +69,7 @@ if (!$skip_mod_intake) {
 
 if (!$skip_version_intake) {
     updateStatusTracking('RUNNING', 'version_intake', 1, 2, 'Starting version intake');
-    require __DIR__ . '/archive/version_intake.php';
+    require __DIR__ . '/validate_version_intake.php';
 } else {
     echo "Skipping version intake.\n";
 }
