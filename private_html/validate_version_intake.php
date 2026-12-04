@@ -26,6 +26,12 @@ if ($conn->connect_error) {
     die("Connection failed: " . $conn->connect_error . "\n");
 }
 
+if (!createVersionValidationStaging($conn)) {
+    logValidatorFailure($failure_log_path, 'Database staging', 'Could not create temporary version validation tables');
+    updateStatusTracking('FAILED', 'version_intake_validation', 0, 0, 'Could not create temporary database staging tables');
+    die("Could not create temporary database staging tables.\n");
+}
+
 $project_batch_size = 100;
 $number_of_projects = numberOfProjects($conn);
 if ($number_of_projects === null) {
@@ -115,27 +121,18 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
         }
     }
 
+    $remote_project_ids = array_values(array_intersect(array_column($projects, 'project_id'), array_keys($remote_projects_by_id)));
+    if (!stageValidationProjects($conn, $remote_project_ids)) {
+        $statistics_collection_complete = false;
+        logValidatorFailure($failure_log_path, "Project batch " . $batch + 1, 'Could not stage remote project IDs');
+        echo "Could not stage remote project IDs for project batch " . $batch + 1 . ".\n";
+        continue;
+    }
+
     foreach ($projects as $project) {
         $project_id = $project['project_id'];
         if (!isset($remote_projects_by_id[$project_id])) {
-            echo "No valid remote project data for {$project['project_name']} ($project_id). Removing project and versions.\n";
-            if (!$conn->begin_transaction()) {
-                $statistics_collection_complete = false;
-                echo "Could not start database transaction for $project_id. Skipping removal.\n";
-                logValidatorFailure($failure_log_path, "Project $project_id removal", 'Could not start the database transaction');
-                continue;
-            }
-
-            deleteProjectVersions($conn, $project_id);
-            deleteProject($conn, $project_id);
-            if ($conn->commit()) {
-                echo "Removed project and versions for $project_id.\n";
-            } else {
-                $conn->rollback();
-                $statistics_collection_complete = false;
-                echo "Could not remove project $project_id; changes rolled back.\n";
-                logValidatorFailure($failure_log_path, "Project $project_id removal", 'Database commit failed; version and project deletion was rolled back');
-            }
+            echo "No valid remote project data for {$project['project_name']} ($project_id). It will be removed during set-based finalization.\n";
             continue;
         }
 
@@ -175,48 +172,10 @@ if ($total_remote_version_ids === 0) {
 }
 
 $versions_by_project = [];
-$version_detail_chunks = 0;
 $total_version_detail_chunks = (int) ceil($total_remote_version_ids / 100);
 $version_fetch_failed = false;
 
-$syncProject = static function (string $project_id, int $expected_count, array $project_versions) use (&$projects_to_sync, $conn, $failure_log_path, $only_errors): bool {
-    foreach ($project_versions as $project_version) {
-        if (!isset($project_version['game_versions']) || !is_array($project_version['game_versions'])) {
-            echo "Version {$project_version['id']} for project $project_id is missing or has invalid game_versions. Skipping project sync.\n";
-            logValidatorFailure($failure_log_path, "Version {$project_version['id']} for project $project_id", 'The fetched version is missing game_versions or it is not an array');
-            unset($projects_to_sync[$project_id]);
-            return false;
-        }
-        foreach ($project_version['game_versions'] as $game_version) {
-            if (!is_string($game_version)) {
-                echo "Version {$project_version['id']} for project $project_id has invalid game_versions entry. Skipping project sync.\n";
-                logValidatorFailure($failure_log_path, "Version {$project_version['id']} for project $project_id", 'A game_versions entry is not a string');
-                unset($projects_to_sync[$project_id]);
-                return false;
-            }
-        }
-    }
-
-    if (!$conn->begin_transaction()) {
-        echo "Could not start database transaction for $project_id. Skipping.\n";
-        logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Could not start the database transaction');
-        unset($projects_to_sync[$project_id]);
-        return false;
-    }
-
-    deleteProjectVersions($conn, $project_id);
-    if (updateVersions($conn, array_values($project_versions)) && $conn->commit()) {
-        if (!$only_errors) echo "Synced $expected_count remote versions for project $project_id.\n";
-        unset($projects_to_sync[$project_id]);
-        return true;
-    }
-
-    $conn->rollback();
-    echo "Database sync failed for $project_id; changes rolled back.\n";
-    logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Bulk version upsert or database commit failed; changes were rolled back');
-    unset($projects_to_sync[$project_id]);
-    return false;
-};
+$received_version_counts = [];
 
 if ($total_remote_version_ids > 0) {
     $version_records = static function () use ($version_id_stream): Generator {
@@ -230,42 +189,47 @@ if ($total_remote_version_ids > 0) {
 
     $fetch_result = fetchVersionIntakeData(
         $version_records(),
-        static function (array $batch_versions, array $completed_project_ids) use (&$projects_to_sync, &$versions_by_project, &$game_versions_observed, &$game_version_downloads, &$version_detail_chunks, &$statistics_collection_complete, $total_version_detail_chunks, $failure_log_path, $syncProject): void {
-            $version_detail_chunks++;
-            updateStatusTracking('RUNNING', 'version_intake_validation', $version_detail_chunks, $total_version_detail_chunks, 'Processing global version detail batch ' . $version_detail_chunks . ' of ' . $total_version_detail_chunks);
+        static function (array $batch_versions, array $completed_project_ids) use (&$projects_to_sync, &$received_version_counts, &$game_versions_observed, &$game_version_downloads, &$statistics_collection_complete, $total_version_detail_chunks, $failure_log_path, $conn): void {
+            updateStatusTracking('RUNNING', 'version_intake_validation', $statistics_collection_complete, $total_version_detail_chunks, 'Processing global version detail batch ' . $statistics_collection_complete . ' of ' . $total_version_detail_chunks);
+
+            if (!stageValidationVersions($conn, $batch_versions)) {
+                $statistics_collection_complete = false;
+                logValidatorFailure($failure_log_path, 'Staging version batch', 'Could not bulk-stage fetched version details');
+                echo "Could not bulk-stage fetched version details.\n";
+                return;
+            }
 
             foreach ($batch_versions as $version) {
-                if (isset($version['game_versions']) && is_array($version['game_versions'])) {
-                    foreach ($version['game_versions'] as $game_version) {
-                        if (!is_string($game_version)) continue;
-                        $downloads = (int) ($version['downloads'] ?? 0);
-                        if (!isset($game_versions_observed[$game_version])) {
-                            $game_versions_observed[$game_version] = true;
-                            $game_version_downloads[$game_version] = $downloads;
-                        } else {
-                            $game_version_downloads[$game_version] += $downloads;
-                        }
+                if (!isset($version['game_versions']) || !is_array($version['game_versions'])) continue;
+
+                foreach ($version['game_versions'] as $game_version) {
+                    if (!is_string($game_version)) continue;
+                    $downloads = (int) ($version['downloads'] ?? 0);
+                    if (!isset($game_versions_observed[$game_version])) {
+                        $game_versions_observed[$game_version] = true;
+                        $game_version_downloads[$game_version] = $downloads;
+                    } else {
+                        $game_version_downloads[$game_version] += $downloads;
                     }
                 }
 
                 $project_id = $version['project_id'] ?? '';
-                if ($project_id !== '' && isset($projects_to_sync[$project_id])) $versions_by_project[$project_id][] = $version;
+                if ($project_id !== '' && isset($projects_to_sync[$project_id])) {
+                    $received_version_counts[$project_id] = ($received_version_counts[$project_id] ?? 0) + 1;
+                }
             }
 
             foreach ($completed_project_ids as $project_id) {
                 if (!isset($projects_to_sync[$project_id])) continue;
-                $project_versions = $versions_by_project[$project_id] ?? [];
                 $expected_count = $projects_to_sync[$project_id];
+                $received_count = $received_version_counts[$project_id] ?? 0;
 
-                if (count($project_versions) === $expected_count) {
-                    $syncProject($project_id, $expected_count, $project_versions);
-                } else {
+                if ($received_count !== $expected_count) {
                     $statistics_collection_complete = false;
-                    echo "Fetched " . count($project_versions) . " of $expected_count versions for project $project_id. Skipping incomplete sync.\n";
-                    logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Expected ' . $expected_count . ' version details but fetched ' . count($project_versions));
+                    echo "Fetched $received_count of $expected_count versions for project $project_id. Skipping incomplete sync.\n";
+                    logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Expected ' . $expected_count . ' version details but fetched ' . $received_count);
                     unset($projects_to_sync[$project_id]);
                 }
-                unset($versions_by_project[$project_id]);
             }
         }
     );
@@ -284,17 +248,19 @@ fclose($version_id_stream);
 foreach ($projects_to_sync as $project_id => $expected_count) {
     if ($version_fetch_failed && $expected_count > 0) continue;
 
-    $project_versions = $versions_by_project[$project_id] ?? [];
-
-    if ($expected_count === 0) {
-        $syncProject($project_id, $expected_count, []);
-        continue;
+    $received_count = $received_version_counts[$project_id] ?? 0;
+    if ($received_count !== $expected_count) {
+        $reason = 'Expected ' . $expected_count . ' version details but fetched ' . $received_count;
+        $statistics_collection_complete = false;
+        echo "Fetched $received_count of $expected_count versions for project $project_id. Skipping incomplete sync.\n";
+        logValidatorFailure($failure_log_path, "Project $project_id version sync", $reason);
     }
+}
 
-    $reason = 'Expected ' . $expected_count . ' version details but fetched ' . count($project_versions);
+if ($statistics_collection_complete && !finalizeVersionValidation($conn)) {
     $statistics_collection_complete = false;
-    echo "Fetched " . count($project_versions) . " of $expected_count versions for project $project_id. Skipping incomplete sync.\n";
-    logValidatorFailure($failure_log_path, "Project $project_id version sync", $reason);
+    logValidatorFailure($failure_log_path, 'Database staging finalization', 'Could not finalize staged project/version synchronization');
+    echo "Could not finalize staged database synchronization.\n";
 }
 
 if (!$statistics_collection_complete) {
@@ -318,3 +284,130 @@ foreach ($game_version_downloads as $game_version => $downloads) {
 $conn->close();
 updateStatusTracking('SUCCESS', 'version_intake_validation', $number_of_batches, $number_of_batches, 'Version intake validation completed; processed ' . $number_of_batches . ' batches');
 echo "Version intake validation completed.\n";
+
+function createVersionValidationStaging(mysqli $conn): bool
+{
+    $tables = [
+        "CREATE TEMPORARY TABLE version_validation_projects (
+            project_id CHAR(8) NOT NULL,
+            PRIMARY KEY (project_id)
+        ) ENGINE=InnoDB",
+        "CREATE TEMPORARY TABLE version_validation_versions (
+            version_id CHAR(8) NOT NULL,
+            version_name VARCHAR(1024) NOT NULL,
+            version_type VARCHAR(8) DEFAULT NULL,
+            project_id CHAR(8) NOT NULL,
+            first_game_version VARCHAR(32) DEFAULT NULL,
+            last_game_version VARCHAR(32) DEFAULT NULL,
+            game_versions JSON DEFAULT NULL,
+            discontinued TINYINT(1) NOT NULL DEFAULT 0,
+            PRIMARY KEY (version_id),
+            INDEX (project_id)
+        ) ENGINE=InnoDB"
+    ];
+
+    foreach ($tables as $sql) {
+        if (!$conn->query($sql)) return false;
+    }
+    return true;
+}
+
+function stageValidationProjects(mysqli $conn, array $project_ids): bool
+{
+    $project_ids = array_values(array_unique(array_filter($project_ids, 'is_string')));
+    if (!$project_ids) return true;
+
+    foreach (array_chunk($project_ids, 500) as $batch) {
+        $placeholders = implode(', ', array_fill(0, count($batch), '(?)'));
+        $stmt = $conn->prepare("INSERT IGNORE INTO version_validation_projects (project_id) VALUES $placeholders");
+        if ($stmt === false) return false;
+
+        $bind_params = [str_repeat('s', count($batch))];
+        foreach ($batch as $index => $project_id) $bind_params[] = &$batch[$index];
+        $success = call_user_func_array([$stmt, 'bind_param'], $bind_params) && $stmt->execute();
+        $stmt->close();
+        if (!$success) return false;
+    }
+    return true;
+}
+
+function stageValidationVersions(mysqli $conn, array $versions): bool
+{
+    if (!$versions) return true;
+
+    foreach (array_chunk($versions, 500) as $batch) {
+        $placeholders = implode(', ', array_fill(0, count($batch), '(?, ?, ?, ?, ?, ?, ?, ?)'));
+        $stmt = $conn->prepare("INSERT INTO version_validation_versions
+            (version_id, version_name, version_type, project_id, first_game_version, last_game_version, game_versions, discontinued)
+            VALUES $placeholders
+            ON DUPLICATE KEY UPDATE
+                version_name = VALUES(version_name),
+                version_type = VALUES(version_type),
+                project_id = VALUES(project_id),
+                first_game_version = VALUES(first_game_version),
+                last_game_version = VALUES(last_game_version),
+                game_versions = VALUES(game_versions),
+                discontinued = VALUES(discontinued)"
+        );
+        if ($stmt === false) return false;
+
+        $params = [];
+        foreach ($batch as $version) {
+            $params[] = $version['id'];
+            $params[] = $version['name'];
+            $params[] = $version['type'];
+            $params[] = $version['project_id'];
+            $params[] = $version['first_game_version'];
+            $params[] = $version['last_game_version'];
+            $params[] = json_encode($version['game_versions'] ?? []);
+            $params[] = $version['discontinued'];
+        }
+
+        $bind_params = [str_repeat('sssssssi', count($batch))];
+        foreach ($params as $index => $value) $bind_params[] = &$params[$index];
+        $success = call_user_func_array([$stmt, 'bind_param'], $bind_params) && $stmt->execute();
+        $stmt->close();
+        if (!$success) return false;
+    }
+    return true;
+}
+
+function finalizeVersionValidation(mysqli $conn): bool
+{
+    if (!$conn->begin_transaction()) return false;
+
+    $queries = [
+        "DELETE v FROM versions v
+         LEFT JOIN version_validation_projects p ON p.project_id = v.project_id
+         WHERE p.project_id IS NULL",
+        "DELETE v FROM versions v
+         LEFT JOIN version_validation_versions s
+           ON s.version_id = v.version_id
+          AND s.project_id = v.project_id
+         WHERE s.version_id IS NULL",
+        "DELETE p FROM projects p
+         LEFT JOIN version_validation_projects r ON r.project_id = p.project_id
+         WHERE r.project_id IS NULL",
+        "INSERT INTO versions
+            (version_id, version_name, version_type, project_id, first_game_version, last_game_version, game_versions, discontinued)
+         SELECT version_id, version_name, version_type, project_id, first_game_version, last_game_version, game_versions, discontinued
+           FROM version_validation_versions
+         ON DUPLICATE KEY UPDATE
+            version_name = VALUES(version_name),
+            version_type = VALUES(version_type),
+            project_id = VALUES(project_id),
+            first_game_version = VALUES(first_game_version),
+            last_game_version = VALUES(last_game_version),
+            game_versions = VALUES(game_versions),
+            discontinued = VALUES(discontinued)"
+    ];
+
+    foreach ($queries as $sql) {
+        if (!$conn->query($sql)) {
+            $conn->rollback();
+            return false;
+        }
+    }
+
+    return $conn->commit();
+}
