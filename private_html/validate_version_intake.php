@@ -189,7 +189,7 @@ if ($total_remote_version_ids > 0) {
 
     $fetch_result = fetchVersionIntakeData(
         $version_records(),
-        static function (array $batch_versions, array $completed_project_ids) use (&$projects_to_sync, &$received_version_counts, &$game_versions_observed, &$game_version_downloads, &$statistics_collection_complete, $total_version_detail_chunks, $failure_log_path, $conn): void {
+        static function (array $batch_versions, array $completed_project_ids) use (&$projects_to_sync, &$received_version_counts, &$game_versions_observed, &$game_version_downloads, &$statistics_collection_complete, $total_version_detail_chunks, $failure_log_path, $conn, $only_errors): void {
             updateStatusTracking('RUNNING', 'version_intake_validation', $statistics_collection_complete, $total_version_detail_chunks, 'Processing global version detail batch ' . $statistics_collection_complete . ' of ' . $total_version_detail_chunks);
 
             if (!stageValidationVersions($conn, $batch_versions)) {
@@ -224,9 +224,13 @@ if ($total_remote_version_ids > 0) {
                 $expected_count = $projects_to_sync[$project_id];
                 $received_count = $received_version_counts[$project_id] ?? 0;
 
-                if ($received_count !== $expected_count) {
+                if ($received_count < $expected_count) {
+                    if (!$only_errors) {
+                        echo "Modrinth no longer returned " . ($expected_count - $received_count) . " version details for project $project_id; treating them as deleted.\n";
+                    }
+                } elseif ($received_count > $expected_count) {
                     $statistics_collection_complete = false;
-                    echo "Fetched $received_count of $expected_count versions for project $project_id. Skipping incomplete sync.\n";
+                    echo "Fetched more version details than requested for project $project_id. Skipping project synchronization.\n";
                     logValidatorFailure($failure_log_path, "Project $project_id version sync", 'Expected ' . $expected_count . ' version details but fetched ' . $received_count);
                     unset($projects_to_sync[$project_id]);
                 }
@@ -249,10 +253,14 @@ foreach ($projects_to_sync as $project_id => $expected_count) {
     if ($version_fetch_failed && $expected_count > 0) continue;
 
     $received_count = $received_version_counts[$project_id] ?? 0;
-    if ($received_count !== $expected_count) {
+    if ($received_count < $expected_count) {
+        if (!$only_errors) {
+            echo "Modrinth no longer returned " . ($expected_count - $received_count) . " version details for project $project_id; treating them as deleted.\n";
+        }
+    } elseif ($received_count > $expected_count) {
         $reason = 'Expected ' . $expected_count . ' version details but fetched ' . $received_count;
         $statistics_collection_complete = false;
-        echo "Fetched $received_count of $expected_count versions for project $project_id. Skipping incomplete sync.\n";
+        echo "Fetched more version details than requested for project $project_id. Skipping project synchronization.\n";
         logValidatorFailure($failure_log_path, "Project $project_id version sync", $reason);
     }
 }
