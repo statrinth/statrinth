@@ -49,7 +49,7 @@ function statisticsSinceForGameVersion(mysqli $conn, string $gameVersion, string
 function addStatistic(mysqli $conn, string $game_version, int $downloads, string $collection_time): bool
 {
     $stmt = $conn->prepare("INSERT INTO statistics (game_version, downloads, collection_time) VALUES (?, ?, ?)");
-    $stmt->bind_param("sis", $game_version, $downloads, $collection_time);
+    $stmt->bind_param("sss", $game_version, $downloads, $collection_time);
     if (!$stmt->execute()) {
         $stmt->close();
         return false;

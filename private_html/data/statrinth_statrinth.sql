@@ -57,7 +57,7 @@ CREATE TABLE `projects` (
 
 CREATE TABLE `statistics` (
   `game_version` varchar(32) NOT NULL,
-  `downloads` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `downloads` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
   `collection_time` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
