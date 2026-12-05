@@ -9,3 +9,11 @@ Deploys to `/domains/statrinth.minecraftr.us/`'s `public_html` and `private_html
 Variables `${{ secrets.FTP_USERNAME }}` and `${{ secrets.FTP_PASSWORD }}` must be set in the repository's secrets.
 
 Deployments only occur on pushes to the `main` branch, after a PR. The deployment workflow will not run on pull requests or other branches.
+
+## Refresh Cron Output
+
+To send refresh output to the configured Discord webhook instead of cron email, pipe both standard output and errors to `discord.php`, every 2 hours:
+
+```sh
+bash -o pipefail -c 'php /path/to/private_html/refresh.php only-errors 2>&1 | php /path/to/private_html/discord.php' >/dev/null
+```
