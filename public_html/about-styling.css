@@ -6,7 +6,7 @@
 
 .pair {
     display: flex;
-    padding: 0 20rem;
+    padding: 0 10%;
     justify-content: center;
     align-items: center;
     gap: 3.125rem;
