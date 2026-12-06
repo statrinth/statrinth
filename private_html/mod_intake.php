@@ -27,6 +27,12 @@ $request_result = modrinthRateLimitGetContents(
     ]]
 );
 $response = $request_result['body'];
+$upstream_status = $request_result['status'];
+if ($response === false || $upstream_status < 200 || $upstream_status >= 300) {
+    $detail = 'Modrinth total-hits request failed with HTTP status ' . $upstream_status;
+    updateStatusTracking('FAILED', 'mod_intake', 0, 0, $detail);
+    die($detail . "\n");
+}
 $data = json_decode($response, true);
 
 if (!is_array($data) || !isset($data['total_hits'])) {
@@ -59,7 +65,18 @@ for ($i = $skip_pages; $i < $runs; $i++) {
         ]]
     );
     $response = $request_result['body'];
+    $upstream_status = $request_result['status'];
+    if ($response === false || $upstream_status < 200 || $upstream_status >= 300) {
+        $detail = 'Modrinth project search batch ' . ($i + 1) . ' failed with HTTP status ' . $upstream_status;
+        updateStatusTracking('FAILED', 'mod_intake', $i + 1, (int) $runs, $detail);
+        die($detail . "\n");
+    }
     $data = json_decode($response, true);
+    if (!is_array($data) || !is_array($data['hits'] ?? null)) {
+        $detail = 'Modrinth project search batch ' . ($i + 1) . ' returned invalid JSON or no hits list';
+        updateStatusTracking('FAILED', 'mod_intake', $i + 1, (int) $runs, $detail);
+        die($detail . "\n");
+    }
 
     $projects_to_update = [];
     foreach ($data['hits'] as $hit) {
