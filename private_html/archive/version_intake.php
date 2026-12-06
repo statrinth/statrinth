@@ -4,9 +4,13 @@ if (!file_exists($envFile)) $envFile = '/domains/statrinth.minecraftr.us/private
 require_once $envFile;
 require_once 'project.php';
 require_once 'version.php';
+require_once __DIR__ . '/../status_tracking.php';
 
 $conn = new mysqli($servername, $username, $password, $dbname);
-if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
+if ($conn->connect_error) {
+    updateStatusTracking('FAILED', 'version_intake', 0, 0, 'Database connection failed: ' . $conn->connect_error);
+    die("Connection failed: " . $conn->connect_error);
+}
 
 $numberOfProjects = numberOfProjects($conn);
 $numberOfProjectsThatHaveVersions = numberOfProjectsThatHaveVersions($conn);
