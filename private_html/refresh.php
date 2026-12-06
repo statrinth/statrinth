@@ -54,7 +54,11 @@ register_shutdown_function(static function (): void {
 
     $currentStatus = readStatusTracking();
     if (($currentStatus['status'] ?? '') === 'RUNNING') {
-        updateStatusTracking('FAILED', 'refresh', 0, 2, 'Refresh process terminated before completion');
+        $phase = $currentStatus['phase'] ?? 'unknown phase';
+        $detail = $currentStatus['detail'] ?? '';
+        $failureDetail = 'Refresh process terminated before completion during ' . $phase;
+        if ($detail !== '') $failureDetail .= ': ' . $detail;
+        updateStatusTracking('FAILED', 'refresh', 0, 2, $failureDetail);
     }
 });
 
