@@ -106,8 +106,6 @@ body {
     flex-direction: row;
     width: 15%;
     align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
 }
 #header-left {
     justify-content: right;
@@ -156,6 +154,10 @@ body {
     align-items: center;
     justify-content: center;
     cursor: pointer;
+}
+
+.hidden {
+    display: none;
 }
 
 #banner {
