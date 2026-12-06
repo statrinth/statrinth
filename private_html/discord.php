@@ -22,9 +22,15 @@ if ($output === false) {
 	exit(1);
 }
 
-$runStatus = strtoupper((string) (readStatusTracking()['status'] ?? 'UNKNOWN'));
+$statusData = readStatusTracking();
+$runStatus = strtoupper((string) ($statusData['status'] ?? 'UNKNOWN'));
 $isSuccess = $runStatus === 'SUCCESS';
 $color = $isSuccess ? 3066993 : 15158332;
+$statusDetail = trim((string) ($statusData['detail'] ?? ''));
+if (!$isSuccess && $statusDetail !== '' && !str_contains($output, $statusDetail)) {
+	$output = "Failure detail: " . $statusDetail . "\n\n" . $output;
+}
+
 $outputChunks = [];
 $remainingOutput = $output !== '' ? $output : '(No command output.)';
 $chunkLimit = 3500;
