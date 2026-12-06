@@ -47,7 +47,7 @@ if (in_array('skip-version-intake', $argv, true)) {
 
 register_shutdown_function(static function (): void {
     $error = error_get_last();
-    if ($error !== null && in_array($error['type'] ?? 0, [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+    if ($error !== null && in_array($error['type'] ?? 0, [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR, E_RECOVERABLE_ERROR], true)) {
         updateStatusTracking('FAILED', 'refresh', 0, 2, ($error['message'] ?? 'Fatal PHP error') . ' in ' . ($error['file'] ?? 'unknown') . ':' . ($error['line'] ?? 0));
         return;
     }
@@ -58,6 +58,9 @@ register_shutdown_function(static function (): void {
         $detail = $currentStatus['detail'] ?? '';
         $failureDetail = 'Refresh process terminated before completion during ' . $phase;
         if ($detail !== '') $failureDetail .= ': ' . $detail;
+        if ($error !== null) {
+            $failureDetail .= '; last PHP error: ' . ($error['message'] ?? 'unknown error') . ' in ' . ($error['file'] ?? 'unknown file') . ':' . ($error['line'] ?? 0);
+        }
         updateStatusTracking('FAILED', 'refresh', 0, 2, $failureDetail);
     }
 });
