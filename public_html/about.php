@@ -101,11 +101,11 @@ $status = getStatus();
                     We store the download statistics for every version in every mod in our own database.
                     This data is routinely collected and stored by the date of it's collection.
                     Finaly, we use the change in downloads in a time period for each minecraft version to calculate the most popular Minecraft version by it's mod downloads.
-                    <br><br><br><br><br>
-                    We have no affiliation with Modrinth or Mojang.
                 </p>
             </div>
         </div>
+        <br><br><br><br><br>
+        We have no affiliation with Modrinth or Mojang.
     </div>
     <script src="./home-page.js"></script>
 </body>
