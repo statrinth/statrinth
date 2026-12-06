@@ -104,8 +104,7 @@ $status = getStatus();
                 </p>
             </div>
         </div>
-        <br><br><br><br><br>
-        <p>We have no affiliation with Modrinth or Mojang.</p>
+        <p1>We have no affiliation with Modrinth or Mojang.</p1>
     </div>
     <script src="./home-page.js"></script>
 </body>
