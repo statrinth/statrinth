@@ -31,14 +31,26 @@ $status = getStatus();
     
     <div id="header-container">
         <div id="header-left">
-            <a href="./index.html">
-                <img alt="Logo with title" height="30vh" class="img-link" onclick="goHome()">
+            <img alt="Logo with title" height="30vh" class="img-link">
+        </div>
+        <div id="header-center">
+            <a href="./about" class="link-without-underline">
+                <span class="top-button-green" id="about-page">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="svg-shrink" viewBox="0 0 24 24" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path><circle cx="12" cy="12" r="10"></circle></svg>
+                    About
+                </span>
+            </a>
+            <a href="./statistics" class="link-without-underline">
+                <span class="top-button-green" id="about-page">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="svg-shrink" viewBox="0 0 24 24" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path><circle cx="12" cy="12" r="10"></circle></svg>
+                    Statistics
+                </span>
             </a>
         </div>
         <div id="header-right">
             <span id="toggle-color-theme" onclick="toggleMode()">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" class="svg-shrink" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79"></path></svg>
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" class="svg-shrink" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>
+                <svg id="dark-icon" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79"></path></svg>
+                <svg id="light-icon" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>
             </span>
         </div>
         
@@ -63,10 +75,10 @@ $status = getStatus();
                     By using real data, we are able to reliably and accurately find the most popular Minecraft versions, as well as several other interesting (and impressive) statistics.
                 </p>
             </div>
-            <img src="./android-chrome-192x192.png">
+            <img class="status" src="./android-chrome-192x192.png">
         </div>
         <div class="pair">
-            <div>
+            <div class="status inner-pair">
                 <?php if (!$status['status']) : ?>
                     <p>No status information available.</p>
                 <?php else : ?>
