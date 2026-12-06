@@ -31,7 +31,7 @@ $status = getStatus();
     
     <div id="header-container">
         <div id="header-left">
-            <a href="./index">
+            <a href="./">
                 <img alt="Logo with title" height="30vh" class="img-link">
             </a>
         </div>
