@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 set_time_limit(0);
 
 $envFile = __DIR__ . '/env.php';
-if (!file_exists($envFile)) $envFile = '/domains/statrinth.minecraftr.us/private_html/env.branch.php';
+if (!file_exists($envFile)) $envFile = '/home/statrinth/domains/statrinth.minecraftr.us/private_html/env.branch.php';
 require_once $envFile;
 require_once __DIR__ . '/status_tracking.php';
 
