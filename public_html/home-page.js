@@ -6,24 +6,48 @@ if (mode !== null) {
     } else if (mode == "light") {
         enableLightmode();
     }
+} else {
+    // Get the user's preferred color scheme
+    const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    
+    // Override the opposite color
+    if (darkModeQuery.matches) {
+        toggleIcons("dark");
+    } else {
+        toggleIcons("light");
+    }
+}
+
+function toggleIcons(mode) {
+    if (mode === "dark") {
+        document.getElementById("light-icon").classList.remove("hidden");
+        document.getElementById("dark-icon").classList.add("hidden");
+    } else {
+        document.getElementById("light-icon").classList.add("hidden");
+        document.getElementById("dark-icon").classList.remove("hidden");
+    }
 }
 
 function enableDarkmode() {
     document.body.classList.remove("light-mode");
     document.body.classList.add("dark-mode");
     localStorage.setItem('mode', 'dark');
+    toggleIcons("dark");
 }
 
 function enableLightmode() {
     document.body.classList.remove("dark-mode");
     document.body.classList.add("light-mode");
     localStorage.setItem('mode', 'light');
+    toggleIcons("light");
 }
 
-function setModeToPreference() {
+function setModeToPreference(pref) {
     localStorage.removeItem('mode');
     document.getElementById("background").classList.remove("light-mode");
     document.getElementById("background").classList.remove("dark-mode");
+    toggleIcons(pref);
+
 }
 
 function toggleMode() {
@@ -51,16 +75,16 @@ function toggleMode() {
             // Set to light mode
             if (darkModeQuery.matches) {
                 // Preferences is dark
-                enableLightmode();
+                enableLightmode("dark");
             } else {
                 // Preferences is light
-                setModeToPreference();
+                setModeToPreference("light");
             }
         } else {
             // Set to dark mode
             if (darkModeQuery.matches) {
                 // Preferences is dark
-                setModeToPreference();
+                setModeToPreference("dark");
             } else {
                 // Preferences is light
                 enableDarkmode();
