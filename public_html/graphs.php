@@ -31,7 +31,7 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 
 		.graphs {
 			display: grid;
-			grid-template-columns: 1fr 1fr;
+			grid-template-columns: 1fr;
 			align-items: center;
 			justify-content: center;
 			gap: 2rem;
@@ -40,7 +40,6 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 
 		.graph {
 			width: 100% !important;
-			max-width: 800px !important;
 			height: 400px !important;
 		}
 
@@ -163,6 +162,14 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 			};
 		};
 
+		const latestDownloads = {};
+		for (const stat of statistics) {
+			const version = stat.game_version;
+			const downloads = Number(stat.downloads);
+			if (!latestDownloads[version] || (downloads > latestDownloads[version])) latestDownloads[version] = downloads;
+		};
+		const top3Versions = Object.keys(latestDownloads).sort((a, b) => latestDownloads[b] - latestDownloads[a]).slice(0, 3);
+
 		setupDatasets();
 		setupDeltaDatasets();
 
@@ -203,11 +210,6 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 				interaction: {
 					intersect: false,
 					mode: 'nearest',
-				},
-				scales: {
-					y: {
-						beginAtZero: true
-					}
 				}
 			},
 		});
@@ -344,6 +346,20 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 			totalDownloads.update();
 			deltaDownloads.update();
 		});
+
+		for (const {
+				totalIndex,
+				deltaIndex,
+				button
+			}
+			of legendControls) {
+			const version = totalDownloads.data.datasets[totalIndex].label;
+			if (!top3Versions.includes(version)) {
+				totalDownloads.setDatasetVisibility(totalIndex, false);
+				deltaDownloads.setDatasetVisibility(deltaIndex, false);
+				button.setAttribute('aria-pressed', 'false');
+			}
+		}
 	</script>
 </body>
 
