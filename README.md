@@ -30,3 +30,4 @@
 - [Structure](https://rpiexchange-my.sharepoint.com/:w:/g/personal/nageef_rpi_edu/IQBAIaC4EQvwSpsBnErYPXY9AaETboxpQV6t1NJcaQXufhc?e=KBM6ob)
 - [Design](https://www.figma.com/design/50GM2zKVBll1KUkZnJT8T0/Statrinth-Website?node-id=0-1&t=8AN0PjfBX5pZC4GU-1)
 - [Presentation](https://rpiexchange-my.sharepoint.com/:p:/g/personal/nageef_rpi_edu/IQAR0BKnsEJBQb9cMv2X3PCaAdlSOHuQxbrctCbdmGIt_qg?e=Tl1ZsA)
+- [Report](https://rpiexchange-my.sharepoint.com/:w:/g/personal/nageef_rpi_edu/IQAD6iunfEu7TpYHYoKfCdbJAYc4HehFWmkpomjgbSthwNQ?e=pNJb9K)
