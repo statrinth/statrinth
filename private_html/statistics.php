@@ -127,7 +127,7 @@ function statisticCollections(mysqli $conn, int $limit): ?int
 
 function topNGameVersionDownloadsDelta(mysqli $conn, int $n): ?array
 {
-    $stmt = $conn->prepare("SELECT s1.game_version, s1.downloads - s2.downloads AS delta_downloads
+    $stmt = $conn->prepare("SELECT s1.game_version, CAST(s1.downloads AS DECIMAL(20, 0)) - CAST(s2.downloads AS DECIMAL(20, 0)) AS delta_downloads
         FROM statistics AS s1
         JOIN (
             SELECT game_version, MAX(collection_time) AS collection_time
