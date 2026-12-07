@@ -13,9 +13,8 @@
     <link rel="stylesheet" href="./main-styling.css" >
 </head>
 
-<body id="background" class="home">
-    <canvas id="maze-bg" aria-hidden="true"></canvas>
-
+<body id="background" class="">
+    
     <div id="header-container">
         <div id="header-left">
             <img alt="Logo with title" height="30vh" class="img-link">
@@ -40,28 +39,16 @@
                 <svg id="light-icon" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>
             </span>
         </div>
+        
     </div>
 
-    <main id="banner" class="hero">
-        <img src="./assets/img/logo.svg" alt="Statrinth logo" class="hero-logo">
-
-        <h1 class="hero-title">
-            The place for Minecraft<br>
-            <span class="accent">mod stats</span>
-        </h1>
-
-        <p class="subtitle">Discover, play, and share Minecraft content through our open source platform built for the community</p>
-
-        <a href="./statistics" class="btn btn-green btn-lg">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M15.5 8.5l-2 5-5 2 2-5z" stroke-linejoin="round"/></svg>
-            Discover mods
-        </a>
-
-        <a href="./about" class="btn btn-ghost btn-lg">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01" stroke-linecap="round"/></svg>
-            Learn more
-        </a>
-    </main>
+    <div id="banner">
+        <img src="./assets/img/logo.svg" alt="Logo" width="20%">
+        <div id="banner-text-container">
+            <span class="main-header">The place for Minecraft</span>
+            <span class="main-header-strong">mod stats</span>
+        </div>
+    </div>
 
     <div class="stats-container">
     <span class="main-header">Version Popularity</span>
@@ -107,7 +94,6 @@
         </div>
     </div>
     <script src="./home-page.js"></script>
-    <script src="./maze-bg.js"></script>
 </body>
 
 </html>
