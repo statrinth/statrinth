@@ -202,7 +202,7 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 				},
 				interaction: {
 					intersect: false,
-					mode: 'dataset',
+					mode: 'nearest',
 				},
 				scales: {
 					y: {
@@ -240,7 +240,7 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 				},
 				interaction: {
 					intersect: false,
-					mode: 'dataset',
+					mode: 'nearest',
 				},
 				scales: {
 					y: {

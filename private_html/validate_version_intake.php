@@ -132,7 +132,7 @@ for ($batch = 0; $batch < $number_of_batches; $batch++) {
     foreach ($projects as $project) {
         $project_id = $project['project_id'];
         if (!isset($remote_projects_by_id[$project_id])) {
-            echo "No valid remote project data for {$project['project_name']} ($project_id). It will be removed during set-based finalization.\n";
+            echo "No valid remote project data for {$project['project_name']} ($project_id). It will be removed.\n";
             continue;
         }
 

@@ -22,7 +22,7 @@ $status = getStatus();
 
 <body>
     <h1>Status</h1>
-    <?php if (!$status['status']) : ?>
+    <?php if (!($status['status'] ?? false)) : ?>
         <p>No status information available.</p>
     <?php else : ?>
         <pre style="color: <?php echo $status['status'] === 'SUCCESS' ? 'green' : ($status['status'] === 'RUNNING' ? 'green' : ($status['status'] === 'IDLE' ? 'orange' : 'red')); ?>">Status: <?php echo $status['status']; ?></pre>
