@@ -75,13 +75,6 @@ body {
     margin-left: 0px;
 }
 
-p {
-    font-size: 1rem;
-    text-align: left;
-    margin-left: 10rem;
-    margin-right: 10rem;
-}
-
 .link-without-underline {
     text-decoration: none;
 }
@@ -113,8 +106,6 @@ p {
     flex-direction: row;
     width: 15%;
     align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
 }
 #header-left {
     justify-content: right;
@@ -163,6 +154,10 @@ p {
     align-items: center;
     justify-content: center;
     cursor: pointer;
+}
+
+.hidden {
+    display: none;
 }
 
 #banner {
