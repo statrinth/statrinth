@@ -40,7 +40,6 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 
 		.graph {
 			width: 100% !important;
-			height: 400px !important;
 		}
 
 		#legend-container {
@@ -123,8 +122,8 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 	<div class="graphs-and-legend">
 		<div id="legend-container" aria-label="Game version series"></div>
 		<div class="graphs">
-			<canvas class="graph" id="gameVersionDownloads"></canvas>
 			<canvas class="graph" id="gameVersionDeltaDownloads"></canvas>
+			<canvas class="graph" id="gameVersionDownloads"></canvas>
 		</div>
 	</div>
 
@@ -360,6 +359,8 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 				button.setAttribute('aria-pressed', 'false');
 			}
 		}
+		totalDownloads.update();
+		deltaDownloads.update();
 	</script>
 </body>
 
