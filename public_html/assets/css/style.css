@@ -631,6 +631,18 @@ body {
 	font-weight: 600;
 }
 
+.data-table .num-muted {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	color: var(--muted);
+}
+
+.data-table .rank {
+	color: var(--green);
+	text-align: center;
+}
+
 .data-table .version-cell {
 	font-weight: 700;
 }
