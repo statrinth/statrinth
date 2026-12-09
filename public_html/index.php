@@ -110,6 +110,6 @@ $versionChanges = array_map(fn($version, $downloads) => [
 
   <script type="application/json" id="version-data"><?= json_encode(['versions' => $versionChanges, 'note' => $changeNote], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
   <?php require __DIR__ . '/includes/scripts.php'; ?>
-  <script src="assets/js/index.js"></script>
+  <script src="assets/js/tables.js"></script>
 </body>
 </html>

@@ -28,12 +28,15 @@ body {
 	margin: 0;
 	min-width: 0;
 	color: var(--text);
+	background: var(--bg);
 	transition:
 		background 0.3s,
 		color 0.3s;
 	font-family: "Inter", system-ui, sans-serif;
 	display: flex;
 	flex-direction: column;
+	min-height: 100vh;
+	overflow-y: auto;
 }
 
 #maze-bg {
@@ -295,14 +298,8 @@ body {
 	}
 }
 
-:where(.home-page) .hidden {
+.hidden {
 	display: none !important;
-}
-
-body.page-scroll {
-	height: auto;
-	min-height: 100vh;
-	overflow-y: auto;
 }
 
 .page-scroll .navbar {

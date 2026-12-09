@@ -20,7 +20,7 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<title>Graphs</title>
-	<link rel="stylesheet" href="style.css" />
+	<link rel="stylesheet" href="assets/css/style.css" />
 	<style>
 		.graphs-and-legend {
 			display: flex;
