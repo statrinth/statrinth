@@ -100,10 +100,10 @@ $versionChanges = array_map(fn($version, $downloads) => [
         <table class="data-table">
           <thead>
             <tr>
-              <th class="rank">Rank</th>
+              <th class="center">Rank</th>
               <th class="center">Game versions</th>
-              <th class="num-muted">Downloads</th>
-              <th class="num-muted">Share</th>
+              <th class="num">Downloads</th>
+              <th class="num">Share</th>
             </tr>
           </thead>
           <tbody id="table-body"></tbody>
