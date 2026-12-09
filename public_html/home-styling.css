@@ -381,6 +381,7 @@ body.page-scroll {
   border-radius: 20px;
   background: var(--nav);
   box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  text-align: left;
 }
 .chart-head {
   display: flex;
@@ -412,7 +413,7 @@ body.page-scroll {
 
 .table-filter { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; font-size: .9rem; }
 .table-scroll { overflow-x: auto; }
-.data-table { width: 100%; border-collapse: collapse; font-size: .95rem; text-align: left; }
+.data-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
 .data-table th {
   text-align: left;
   color: var(--muted);
