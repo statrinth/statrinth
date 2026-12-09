@@ -13,7 +13,7 @@ function renderPage() {
   const rows = versionData.versions.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
 
   tableBody.innerHTML = rows.length
-    ? rows.map((row, index) => `<tr><td>${currentPage * pageSize + index + 1}</td><td class="version-cell">${row.version}</td><td class="num">${row.downloads.toLocaleString()}</td></tr>`).join('')
+    ? rows.map((row, index) => `<tr><td class="rank">${currentPage * pageSize + index + 1}</td><td class="version-cell">${row.version}</td><td class="muted">${row.downloads.toLocaleString()}</td></tr>`).join('')
     : '<tr><td class="empty" colspan="3">No download changes are available yet.</td></tr>';
 
   tableNote.textContent = versionData.note;

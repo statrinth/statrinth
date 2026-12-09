@@ -37,6 +37,10 @@ body {
   z-index: -1;
 }
 
+.rank {
+  color: #f5a524";
+}
+
 .navbar {
   position: sticky;
   top: 0;
