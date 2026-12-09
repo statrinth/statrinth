@@ -282,7 +282,7 @@ $pageData = [
   <?php require __DIR__ . '/includes/about-dialog.php'; ?>
 
   <script type="application/json" id="statistics-data"><?= json_encode($pageData, JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-  <?php require __DIR__ . '/includes/shared-scripts.php'; ?>
-  <script src="statistics.js"></script>
+  <?php require __DIR__ . '/includes/scripts.php'; ?>
+  <script src="assets/js/statistics.js"></script>
 </body>
 </html>

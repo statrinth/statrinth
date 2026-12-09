@@ -109,7 +109,7 @@ $versionChanges = array_map(fn($version, $downloads) => [
   <?php require __DIR__ . '/includes/about-dialog.php'; ?>
 
   <script type="application/json" id="version-data"><?= json_encode(['versions' => $versionChanges, 'note' => $changeNote], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-  <?php require __DIR__ . '/includes/shared-scripts.php'; ?>
-  <script src="index.js"></script>
+  <?php require __DIR__ . '/includes/scripts.php'; ?>
+  <script src="assets/js/index.js"></script>
 </body>
 </html>

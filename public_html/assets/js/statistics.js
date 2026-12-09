@@ -1,17 +1,17 @@
 const {
   barData,
   releaseVersions,
-  collectionTimes,   
-  collections,       
+  collectionTimes,
+  collections,
   allVersions,
-  tableRows,         
+  tableRows,
   defaultRange,
 } = JSON.parse(document.getElementById('statistics-data').textContent);
 
 const state = {
-  range: defaultRange,   
-  versions: new Set(),   
-  times: new Set(),      
+  range: defaultRange,
+  versions: new Set(),
+  times: new Set(),
   page: 1,
 };
 const focusedVersion = () => (state.versions.size === 1 ? [...state.versions][0] : null);

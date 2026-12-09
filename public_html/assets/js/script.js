@@ -11,7 +11,7 @@ function makeMaze(cols, rows) {
 
   while (stack.length) {
     const [x, y] = stack[stack.length - 1];
-    const options = [[1,0],[-1,0],[0,1],[0,-1]]
+    const options = [[1, 0], [-1, 0], [0, 1], [0, -1]]
       .map(([dx, dy]) => [x + dx, y + dy, dx, dy])
       .filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < cols && ny < rows && !seen.has(nx + "," + ny));
 
@@ -63,9 +63,9 @@ function drawMaze() {
       if (c.y < -50 || a.y > h + 80 || b.x < -50 || d.x > w + 50) continue;
 
       const lift = p => ({ x: p.x, y: p.y - height });
-      poly(colors.left,  [d, c, lift(c), lift(d)]);
+      poly(colors.left, [d, c, lift(c), lift(d)]);
       poly(colors.right, [c, b, lift(b), lift(c)]);
-      poly(colors.top,   [a, b, c, d].map(lift));
+      poly(colors.top, [a, b, c, d].map(lift));
     }
   }
 }
@@ -90,14 +90,14 @@ const toggle = document.getElementById("theme-toggle");
 function setTheme(theme) {
   root.dataset.theme = theme;
   toggle.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
-  try { localStorage.setItem("statrinth-theme", theme); } catch (e) {}
+  try { localStorage.setItem("statrinth-theme", theme); } catch (e) { }
   drawMaze();
 }
 
 toggle.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "light" : "dark"));
 
 let saved = "dark";
-try { saved = localStorage.getItem("statrinth-theme") || "dark"; } catch (e) {}
+try { saved = localStorage.getItem("statrinth-theme") || "dark"; } catch (e) { }
 setTheme(saved);
 
 /* About popup */
