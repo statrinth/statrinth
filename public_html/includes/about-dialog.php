@@ -1,7 +1,7 @@
   <dialog id="about-dialog" class="about-dialog">
     <div class="about-content">
       <button class="about-close" id="about-close" aria-label="Close">&times;</button>
-      <h2>About <span class="accent">statrinth</span></h2>
+      <h2>About <img src="assets/img/logo.svg" alt="Statrinth Logo" /> <span class="accent">statrinth</span></h2>
 
       <h3>Why Statrinth?</h3>
       <p>Many Minecraft mod developers have wondered which older Minecraft versions they should port their mods to. The answer is the versions people still play and download mods for, but there was no place that showed these statistics.</p>

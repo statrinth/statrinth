@@ -64,7 +64,7 @@ $versionChanges = array_map(fn($version, $downloads) => [
 <head>
   <?php require __DIR__ . '/includes/head.php'; ?>
 </head>
-<body class="page-scroll">
+<body>
   <canvas id="maze-bg" aria-hidden="true"></canvas>
 
   <?php require __DIR__ . '/includes/header.php'; ?>
