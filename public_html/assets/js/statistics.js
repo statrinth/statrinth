@@ -76,7 +76,7 @@
     root.innerHTML = `
     <button type="button" class="ms-toggle" aria-haspopup="listbox" aria-expanded="false">
       <span class="ms-label"></span>
-      <i data-lucide="chevron-down" class="select-icon" aria-hidden="true">?</i>
+      <i data-lucide="chevron-down" class="select-icon" aria-hidden="true"></i>
     </button>
     <div class="ms-panel hidden">
       ${root.dataset.search ? '<input type="search" class="ms-search" placeholder="Search..." aria-label="Search">' : ''}

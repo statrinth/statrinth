@@ -1,8 +1,8 @@
 <dialog id="status-dialog" class="about-dialog" aria-labelledby="status-title">
   <div class="about-content">
-    <button class="about-close" id="status-close" aria-label="Close status dialog"><i data-lucide="x" aria-hidden="true">?</i></button>
+    <button class="about-close" id="status-close" aria-label="Close status dialog"><i data-lucide="x" aria-hidden="true"></i></button>
     <h2 id="status-title">Modrinth sync status</h2>
-    <p id="status-message" role="status">Loading status?</p>
+    <p id="status-message" role="status">Loading status...</p>
     <dl id="status-details" class="status-details" hidden>
       <dt>Status</dt>
       <dd id="intake-status"></dd>

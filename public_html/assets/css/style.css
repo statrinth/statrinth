@@ -91,6 +91,7 @@ body {
 	padding: 0 calc((100% - min(1100px, 100%)) / 2);
 	background: transparent;
 	transition: background 0.3s;
+	backdrop-filter: blur(1px);
 }
 
 .brand {
@@ -180,13 +181,11 @@ body {
 }
 
 .hero {
-	display: flex;
-	flex-direction: column;
 	align-items: center;
 	text-align: center;
 	justify-content: center;
 	flex: 1;
-	padding: 10vh 20px 20px 20px;
+	padding-top: 10vh;
 	gap: 16px;
 }
 
@@ -236,6 +235,63 @@ body {
 .about-dialog::backdrop {
 	background: rgba(0, 0, 0, 0.5);
 	backdrop-filter: blur(4px);
+	transition: background 0.3s;
+}
+
+@media (max-width: 800px) {
+	.about-dialog {
+		margin: 0;
+		width: 100%;
+		max-width: unset;
+		max-height: 50vh;
+		border-radius: 20px 20px 0 0;
+		position: fixed;
+		z-index: 9;
+		bottom: 72px;
+		top: unset;
+		box-shadow: 0 -20px 20px rgba(0, 0, 0, 0.15);
+	}
+
+	.about-dialog[open] {
+		animation: dialog-slide-in 0.3s ease-out;
+	}
+
+	.about-dialog[open].is-closing {
+		animation: dialog-slide-out 0.3s ease-in forwards;
+	}
+
+	.about-dialog::backdrop {
+		background: transparent;
+		backdrop-filter: none;
+		transition: none;
+	}
+}
+
+@keyframes dialog-slide-in {
+	from {
+		transform: translateY(calc(100% + 72px));
+	}
+
+	to {
+		transform: translateY(0);
+	}
+}
+
+@keyframes dialog-slide-out {
+	from {
+		transform: translateY(0);
+	}
+
+	to {
+		transform: translateY(calc(100% + 72px));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.about-dialog[open],
+	.about-dialog[open].is-closing {
+		animation: none;
+	}
 }
 
 .about-content {
@@ -308,6 +364,9 @@ body {
 @media (max-width: 800px) {
 	.navbar {
 		padding: 0 16px;
+		bottom: 0;
+		top: unset;
+		background: color-mix(in srgb, var(--bg) 92%, transparent);
 	}
 
 	.brand {
@@ -328,6 +387,15 @@ body {
 		width: 80px;
 		height: 80px;
 	}
+
+	.toolbar {
+		padding-bottom: 16px;
+	}
+
+	.has-navbar {
+		padding-top: 0;
+		padding-bottom: 72px;
+	}
 }
 
 .hidden {
@@ -338,10 +406,10 @@ body {
 	background: color-mix(in srgb, var(--bg) 92%, transparent);
 }
 
-.stats-page {
+main {
 	width: min(1100px, 100%);
 	margin: 0 auto;
-	padding: 40px 20px 60px;
+	padding: 20px;
 	display: flex;
 	flex-direction: column;
 	gap: 24px;
@@ -522,6 +590,7 @@ body {
 	border-radius: 20px;
 	background: var(--nav);
 	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+	width: 100%;
 }
 
 .chart-head {
@@ -594,6 +663,11 @@ body {
 	width: 100%;
 	border-collapse: collapse;
 	font-size: 0.95rem;
+}
+
+.data-table th,
+.data-table td {
+	white-space: nowrap;
 }
 
 .data-table th:last-child,
@@ -998,4 +1072,8 @@ body > main {
 	width: 16px;
 	height: 16px;
 	vertical-align: middle;
+}
+
+body:has(dialog[open]) .navbar {
+	background: var(--nav);
 }
