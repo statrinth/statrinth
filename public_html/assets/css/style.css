@@ -396,6 +396,10 @@ body {
 		padding-top: 0;
 		padding-bottom: 72px;
 	}
+
+	.kpi-card:not(:has(.kpi-spark)) {
+		min-height: unset;
+	}
 }
 
 .hidden {
@@ -782,6 +786,30 @@ main {
 	color: var(--muted);
 	font-weight: 600;
 	font-size: 0.9rem;
+}
+
+@media (max-width: 800px) {
+	.toolbar {
+		padding: 10px;
+	}
+
+	.toolbar-label,
+	.toolbar .focus-hint {
+		display: none;
+	}
+
+	.toolbar-group,
+	.tabs {
+		width: 100%;
+	}
+
+	.toolbar-group:has(.focus-chip):not(:has(.focus-chip:not(.hidden))) {
+		display: none;
+	}
+
+	.chart-head {
+		justify-content: start;
+	}
 }
 
 .focus-hint {
