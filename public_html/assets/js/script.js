@@ -142,7 +142,6 @@ if (statusDialog) {
       return;
     }
     openDialog(statusDialog);
-    if (!message.textContent) message.textContent = "Loading status...";
     details.hidden = true;
     refreshStatus();
   });
