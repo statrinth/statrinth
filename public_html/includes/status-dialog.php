@@ -16,6 +16,8 @@
       <dd id="intake-started"></dd>
       <dt>Updated</dt>
       <dd id="intake-updated"></dd>
+      <dt id="intake-next-label" hidden>Next</dt>
+      <dd id="intake-next" hidden></dd>
     </dl>
   </div>
 </dialog>

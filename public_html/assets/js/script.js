@@ -106,10 +106,15 @@ if (statusDialog) {
         message.textContent = "No status information available.";
       } else {
         setText("intake-status", sentenceCase(status.status));
-        setText("intake-phase", sentenceCase(String(status.phase || "").replace(/[-??]+/g, " ")));
+        setText("intake-phase", sentenceCase(String(status.phase || "").replace(/[-_\u2013\u2014]+/g, " ")));
         setText("intake-detail", status.detail);
         setText("intake-started", formatTime(status.started_at));
         setText("intake-updated", formatTime(status.updated_at));
+        const showNext = String(status.status).toLowerCase() === "success" && String(status.phase || "").toLowerCase() === "complete";
+        document.getElementById("intake-next-label").hidden = !showNext;
+        const next = document.getElementById("intake-next");
+        next.hidden = !showNext;
+        if (showNext) next.textContent = new Date((Math.floor(Date.now() / 600000) + 1) * 600000).toLocaleString();
         const progress = Number(status.progress);
         const total = Number(status.total);
         const bar = document.getElementById("intake-progress");
@@ -129,7 +134,7 @@ if (statusDialog) {
       details.hidden = true;
       message.textContent = "Unable to load status. Trying again...";
     }
-    if (statusDialog.open) timer = setTimeout(refreshStatus, 10000);
+    if (statusDialog.open) timer = setTimeout(refreshStatus, 5000);
   }
   document.getElementById("status-btn").addEventListener("click", () => {
     if (statusDialog.open) {
@@ -137,7 +142,7 @@ if (statusDialog) {
       return;
     }
     openDialog(statusDialog);
-    message.textContent = "Loading status...";
+    if (!message.textContent) message.textContent = "Loading status...";
     details.hidden = true;
     refreshStatus();
   });
