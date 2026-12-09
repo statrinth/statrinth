@@ -38,7 +38,7 @@ body {
 }
 
 .rank {
-  color: #f5a524;
+  color: var(--green);
 }
 
 .navbar {
