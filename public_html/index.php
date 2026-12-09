@@ -115,7 +115,7 @@ $versionChanges = array_map(fn($version, $downloads) => [
       </div>
       <div class="table-scroll">
         <table class="data-table">
-          <thead><tr><th class="table-text">Rank</th><th class="table-text">Game versions</th><th class="table-text">Downloads</th></tr></thead>
+          <thead><tr><th>Rank</th><th>Game versions</th><th class="num">Downloads</th></tr></thead>
           <tbody id="table-body"></tbody>
         </table>
       </div>

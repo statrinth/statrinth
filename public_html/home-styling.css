@@ -37,12 +37,6 @@ body {
   z-index: -1;
 }
 
-.table-text {
-  text-align: center;
-  padding-left: 5rem;
-  padding-right: 5rem;
-}
-
 .rank {
   color: var(--green);
 }
@@ -418,7 +412,7 @@ body.page-scroll {
 
 .table-filter { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; font-size: .9rem; }
 .table-scroll { overflow-x: auto; }
-.data-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.data-table { width: 100%; border-collapse: collapse; font-size: .95rem; text-align: left; }
 .data-table th {
   text-align: left;
   color: var(--muted);
