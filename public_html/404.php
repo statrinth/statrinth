@@ -25,6 +25,7 @@ $basePath = rtrim(str_replace("\\", "/", dirname($_SERVER["SCRIPT_NAME"])), "/")
 
   <?php require __DIR__ . '/includes/about-dialog.php'; ?>
   <?php require __DIR__ . '/includes/scripts.php'; ?>
+  <?php require __DIR__ . '/includes/footer.php'; ?>
 </body>
 
 </html>

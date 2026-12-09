@@ -364,6 +364,7 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 		deltaDownloads.update();
 	</script>
     <script src="assets/js/maze.js"></script>
+  <?php require __DIR__ . '/includes/footer.php'; ?>
 </body>
 
 </html>

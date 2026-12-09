@@ -124,6 +124,7 @@ $versionChanges = array_map(fn($version, $downloads) => [
   </script>
   <?php require __DIR__ . '/includes/scripts.php'; ?>
   <script src="assets/js/tables.js"></script>
+  <?php require __DIR__ . '/includes/footer.php'; ?>
 </body>
 
 </html>

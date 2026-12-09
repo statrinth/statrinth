@@ -304,6 +304,7 @@ $pageData = [
   </script>
   <?php require __DIR__ . '/includes/scripts.php'; ?>
   <script src="assets/js/statistics.js"></script>
+  <?php require __DIR__ . '/includes/footer.php'; ?>
 </body>
 
 </html>

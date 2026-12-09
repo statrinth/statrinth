@@ -29,6 +29,7 @@ $status = getStatus();
         <?php require __DIR__ . '/includes/status-details.php'; ?>
     <?php endif; ?>
     <script src="assets/js/maze.js"></script>
+  <?php require __DIR__ . '/includes/footer.php'; ?>
 </body>
 
 </html>
