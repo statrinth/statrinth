@@ -912,11 +912,13 @@ body {
 	color: var(--muted);
 	font-size: 0.9rem;
 }
+
 .custom-range label {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 }
+
 .custom-range input {
 	padding: 7px;
 	border: 1px solid var(--muted);
@@ -925,9 +927,11 @@ body {
 	color: var(--text);
 	color-scheme: dark;
 }
+
 [data-theme="light"] .custom-range input {
 	color-scheme: light;
 }
+
 .custom-range-note {
 	font-size: 0.8rem;
 }
@@ -936,13 +940,40 @@ main.page-transition {
 	opacity: 0;
 	transform: translateY(8px);
 }
+
 body > main {
 	transition:
 		opacity 0.18s ease,
 		transform 0.18s ease;
 }
+
 @media (prefers-reduced-motion: reduce) {
 	body > main {
 		transition: none;
 	}
+}
+
+.status-details:not([hidden]) {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 10px 16px;
+	font-size: 0.9rem;
+}
+
+.status-details dt {
+	color: var(--muted);
+	font-weight: 600;
+}
+
+.status-details dd {
+	overflow-wrap: anywhere;
+}
+
+.status-details progress {
+	max-width: 100%;
+	accent-color: var(--green);
+}
+
+.status-details #intake-progress-text {
+	margin-left: 4px;
 }
