@@ -31,7 +31,7 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 
 		.graphs {
 			display: grid;
-			grid-template-columns: 1fr 1fr;
+			grid-template-columns: 1fr;
 			align-items: center;
 			justify-content: center;
 			gap: 2rem;
@@ -40,8 +40,6 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 
 		.graph {
 			width: 100% !important;
-			max-width: 800px !important;
-			height: 400px !important;
 		}
 
 		#legend-container {
@@ -124,8 +122,8 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 	<div class="graphs-and-legend">
 		<div id="legend-container" aria-label="Game version series"></div>
 		<div class="graphs">
-			<canvas class="graph" id="gameVersionDownloads"></canvas>
 			<canvas class="graph" id="gameVersionDeltaDownloads"></canvas>
+			<canvas class="graph" id="gameVersionDownloads"></canvas>
 		</div>
 	</div>
 
@@ -162,6 +160,14 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 				}
 			};
 		};
+
+		const latestDownloads = {};
+		for (const stat of statistics) {
+			const version = stat.game_version;
+			const downloads = Number(stat.downloads);
+			if (!latestDownloads[version] || (downloads > latestDownloads[version])) latestDownloads[version] = downloads;
+		};
+		const top3Versions = Object.keys(latestDownloads).sort((a, b) => latestDownloads[b] - latestDownloads[a]).slice(0, 3);
 
 		setupDatasets();
 		setupDeltaDatasets();
@@ -202,12 +208,7 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 				},
 				interaction: {
 					intersect: false,
-					mode: 'dataset',
-				},
-				scales: {
-					y: {
-						beginAtZero: true
-					}
+					mode: 'nearest',
 				}
 			},
 		});
@@ -240,7 +241,7 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 				},
 				interaction: {
 					intersect: false,
-					mode: 'dataset',
+					mode: 'nearest',
 				},
 				scales: {
 					y: {
@@ -344,6 +345,22 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 			totalDownloads.update();
 			deltaDownloads.update();
 		});
+
+		for (const {
+				totalIndex,
+				deltaIndex,
+				button
+			}
+			of legendControls) {
+			const version = totalDownloads.data.datasets[totalIndex].label;
+			if (!top3Versions.includes(version)) {
+				totalDownloads.setDatasetVisibility(totalIndex, false);
+				deltaDownloads.setDatasetVisibility(deltaIndex, false);
+				button.setAttribute('aria-pressed', 'false');
+			}
+		}
+		totalDownloads.update();
+		deltaDownloads.update();
 	</script>
 </body>
 

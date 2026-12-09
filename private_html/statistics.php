@@ -113,3 +113,49 @@ function latestGameVersionDownloads(mysqli $conn): ?array
     $stmt->close();
     return $downloads;
 }
+
+function statisticCollections(mysqli $conn, int $limit): ?int
+{
+    $stmt = $conn->prepare("SELECT * FROM statistics WHERE collection_time IN (SELECT collection_time FROM (SELECT DISTINCT collection_time FROM statistics ORDER BY collection_time DESC LIMIT ?) AS latest_times) ORDER BY collection_time DESC;");
+    $stmt->bind_param("i", $limit);
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $count = $result->fetch_assoc()['count'];
+    $stmt->close();
+    return (int) $count;
+}
+
+function topNGameVersionDownloadsDelta(mysqli $conn, int $n): ?array
+{
+    $stmt = $conn->prepare("SELECT s1.game_version, CAST(s1.downloads AS DECIMAL(20, 0)) - CAST(s2.downloads AS DECIMAL(20, 0)) AS delta_downloads
+        FROM statistics AS s1
+        JOIN (
+            SELECT game_version, MAX(collection_time) AS collection_time
+            FROM statistics
+            GROUP BY game_version
+        ) AS latest
+            ON latest.game_version = s1.game_version
+           AND latest.collection_time = s1.collection_time
+        JOIN (
+            SELECT game_version, MAX(collection_time) AS collection_time
+            FROM statistics
+            WHERE collection_time < (
+                SELECT MAX(collection_time)
+                FROM statistics
+            )
+            GROUP BY game_version
+        ) AS previous
+            ON previous.game_version = s1.game_version
+        JOIN statistics AS s2
+            ON s2.game_version = previous.game_version
+           AND s2.collection_time = previous.collection_time
+        ORDER BY delta_downloads DESC
+        LIMIT ?;");
+    $stmt->bind_param("i", $n);
+    if (!$stmt->execute()) return null;
+    $result = $stmt->get_result();
+    $downloadsDelta = [];
+    while ($row = $result->fetch_assoc()) $downloadsDelta[$row['game_version']] = (int) $row['delta_downloads'];
+    $stmt->close();
+    return $downloadsDelta;
+}
