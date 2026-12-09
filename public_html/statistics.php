@@ -162,7 +162,7 @@ $pageData = [
   <?php require __DIR__ . '/includes/head.php'; ?>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
-<body>
+<body class="has-navbar">
   <?php require __DIR__ . '/includes/header.php'; ?>
 
   <main class="stats-page">

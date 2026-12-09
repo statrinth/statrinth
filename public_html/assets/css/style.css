@@ -47,9 +47,15 @@ body {
 	z-index: -1;
 }
 
+.has-navbar {
+	padding-top: 72px;
+}
+
 .navbar {
-	position: sticky;
+	position: fixed;
 	top: 0;
+	left: 0;
+	width: 100%;
 	z-index: 10;
 	display: flex;
 	justify-content: space-between;
@@ -57,11 +63,8 @@ body {
 	height: 72px;
 	flex-shrink: 0;
 	padding: 0 8%;
-	background: linear-gradient(
-		to bottom,
-		color-mix(in srgb, var(--bg) 85%, transparent),
-		transparent
-	);
+	background: transparent;
+	transition: background 0.3s;
 }
 
 .brand {
@@ -302,7 +305,7 @@ body {
 	display: none !important;
 }
 
-.page-scroll .navbar {
+.navbar.is-scrolled {
 	background: color-mix(in srgb, var(--bg) 92%, transparent);
 }
 

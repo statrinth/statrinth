@@ -1,3 +1,10 @@
+const navbar = document.querySelector(".navbar");
+if (navbar) {
+  const updateNavbar = () => navbar.classList.toggle("is-scrolled", window.scrollY > 0);
+  window.addEventListener("scroll", updateNavbar, { passive: true });
+  updateNavbar();
+}
+
 const canvas = document.getElementById("maze-bg");
 const ctx = canvas ? canvas.getContext("2d") : null;
 const root = document.documentElement;
