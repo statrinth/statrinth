@@ -2,7 +2,7 @@
 $siteName = "statrinth";
 
 mysqli_report(MYSQLI_REPORT_OFF);
-$snapshots = [];          
+$snapshots = [];
 $totalMods = 0;
 $totalModDownloads = 0;
 $dbError = null;
@@ -33,19 +33,26 @@ if (is_file($envFile)) {
   $dbError = "No database settings file found.";
 }
 
-function isRelease(string $v): bool { return (bool) preg_match('/^\d+(\.\d+){1,2}$/', $v); }
+function isRelease(string $v): bool
+{
+  return (bool) preg_match('/^\d+(\.\d+){1,2}$/', $v);
+}
 
-function shortNum(int $n): string {
+function shortNum(int $n): string
+{
   if ($n >= 1e9) return round($n / 1e9, 1) . 'B';
   if ($n >= 1e6) return round($n / 1e6, 1) . 'M';
   if ($n >= 1e3) return round($n / 1e3, 1) . 'K';
   return (string) $n;
 }
 
-function sparkline(array $values): string {
+function sparkline(array $values): string
+{
   if (count($values) < 2) return '';
-  $w = 120; $h = 36;
-  $min = min($values); $max = max($values);
+  $w = 120;
+  $h = 36;
+  $min = min($values);
+  $max = max($values);
   $range = ($max - $min) ?: 1;
   $step = $w / (count($values) - 1);
   $points = [];
@@ -54,8 +61,8 @@ function sparkline(array $values): string {
   }
   $line = implode(' ', $points);
   return '<svg class="kpi-spark" viewBox="0 0 ' . $w . ' ' . $h . '" preserveAspectRatio="none" aria-hidden="true">'
-       . '<polygon points="0,' . $h . ' ' . $line . ' ' . $w . ',' . $h . '" class="kpi-spark-fill"/>'
-       . '<polyline points="' . $line . '" class="kpi-spark-line"/></svg>';
+    . '<polygon points="0,' . $h . ' ' . $line . ' ' . $w . ',' . $h . '" class="kpi-spark-fill"/>'
+    . '<polyline points="' . $line . '" class="kpi-spark-line"/></svg>';
 }
 
 $times = array_keys($snapshots);
@@ -98,8 +105,8 @@ foreach ($ranges as $key => $label) {
     foreach ($times as $t) {
       if ($t !== $latestTime && strtotime($t) <= $cutoff) $baseTime = $t;
     }
-    if ($baseTime === null && count($times) > 1) $baseTime = $times[0]; 
-    if ($baseTime === null) continue;                                  
+    if ($baseTime === null && count($times) > 1) $baseTime = $times[0];
+    if ($baseTime === null) continue;
   }
 
   $rows = [];
@@ -119,7 +126,9 @@ foreach ($ranges as $key => $label) {
 $defaultRange = !empty($barData['7']) ? '7' : 'all';
 
 $releaseVersions = $latestTime ? array_map('strval', array_keys(array_filter(
-  $snapshots[$latestTime], fn($v) => isRelease((string) $v), ARRAY_FILTER_USE_KEY
+  $snapshots[$latestTime],
+  fn($v) => isRelease((string) $v),
+  ARRAY_FILTER_USE_KEY
 ))) : [];
 usort($releaseVersions, fn($a, $b) => $snapshots[$latestTime][$b] <=> $snapshots[$latestTime][$a]);
 
@@ -158,11 +167,14 @@ $pageData = [
 ?>
 <!DOCTYPE html>
 <html lang="en" class="home-page" data-theme="dark">
+
 <head>
   <?php require __DIR__ . '/includes/head.php'; ?>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
-<body class="has-navbar">
+
+<body class="has-navbar has-maze">
+  <?php require __DIR__ . '/includes/maze.php'; ?>
   <?php require __DIR__ . '/includes/header.php'; ?>
 
   <main class="stats-page">
@@ -221,8 +233,8 @@ $pageData = [
         <div class="tabs" role="tablist">
           <?php foreach ($ranges as $key => $label): ?>
             <button class="tab range-tab<?= (string) $key === $defaultRange ? ' active' : '' ?>"
-                    data-range="<?= $key ?>"
-                    <?= $barData[(string) $key] ? '' : 'disabled title="Needs more data. Run the collector again later."' ?>><?= $label ?></button>
+              data-range="<?= $key ?>"
+              <?= $barData[(string) $key] ? '' : 'disabled title="Needs more data. Run the collector again later."' ?>><?= $label ?></button>
           <?php endforeach; ?>
         </div>
       </div>
@@ -263,7 +275,13 @@ $pageData = [
       </div>
       <div class="table-scroll">
         <table class="data-table">
-          <thead><tr><th>Game version</th><th class="num">Downloads</th><th>Collection time</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Game version</th>
+              <th class="num">Downloads</th>
+              <th>Collection time</th>
+            </tr>
+          </thead>
           <tbody id="table-body"></tbody>
         </table>
       </div>
@@ -281,8 +299,11 @@ $pageData = [
 
   <?php require __DIR__ . '/includes/about-dialog.php'; ?>
 
-  <script type="application/json" id="statistics-data"><?= json_encode($pageData, JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+  <script type="application/json" id="statistics-data">
+    <?= json_encode($pageData, JSON_HEX_TAG | JSON_HEX_AMP) ?>
+  </script>
   <?php require __DIR__ . '/includes/scripts.php'; ?>
   <script src="assets/js/statistics.js"></script>
 </body>
+
 </html>

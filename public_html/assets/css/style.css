@@ -39,12 +39,32 @@ body {
 	overflow-y: auto;
 }
 
+.has-maze {
+	isolation: isolate;
+}
+
 #maze-bg {
 	position: fixed;
 	inset: 0;
 	width: 100%;
 	height: 100%;
 	z-index: -1;
+	opacity: 0;
+}
+
+#maze-bg.maze-ready {
+	animation: maze-fade-in 1s ease-out 0.5s forwards;
+}
+
+@keyframes maze-fade-in {
+	to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#maze-bg.maze-ready {
+		animation: none;
+		opacity: 1;
+	}
 }
 
 .has-navbar {

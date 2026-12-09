@@ -20,13 +20,15 @@ $status = getStatus();
     <link rel="stylesheet" href="assets/css/style.css" />
 </head>
 
-<body>
+<body class="has-maze">
+    <?php require __DIR__ . '/includes/maze.php'; ?>
     <h1>Status</h1>
     <?php if (!($status['status'] ?? false)) : ?>
         <p>No status information available.</p>
     <?php else : ?>
         <?php require __DIR__ . '/includes/status-details.php'; ?>
     <?php endif; ?>
+    <script src="assets/js/maze.js"></script>
 </body>
 
 </html>

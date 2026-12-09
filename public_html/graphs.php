@@ -105,7 +105,8 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 	</style>
 </head>
 
-<body>
+<body class="has-maze">
+    <?php require __DIR__ . '/includes/maze.php'; ?>
 	<script
 		src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"
 		integrity="sha256-PyiPTyaILCa1iTH7WGqbTzA3C13jjWncAFsL0FsI4RM="
@@ -362,6 +363,7 @@ $game_versions = array_values(array_unique($statistics ? array_map(fn($stat) => 
 		totalDownloads.update();
 		deltaDownloads.update();
 	</script>
+    <script src="assets/js/maze.js"></script>
 </body>
 
 </html>

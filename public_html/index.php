@@ -61,11 +61,13 @@ $versionChanges = array_map(fn($version, $downloads) => [
 ?>
 <!DOCTYPE html>
 <html lang="en" class="home-page" data-theme="dark">
+
 <head>
   <?php require __DIR__ . '/includes/head.php'; ?>
 </head>
-<body class="has-navbar">
-  <canvas id="maze-bg" aria-hidden="true"></canvas>
+
+<body class="has-navbar has-maze">
+  <?php require __DIR__ . '/includes/maze.php'; ?>
 
   <?php require __DIR__ . '/includes/header.php'; ?>
 
@@ -80,7 +82,10 @@ $versionChanges = array_map(fn($version, $downloads) => [
     <p class="subtitle"><?= htmlspecialchars($subtitle) ?></p>
 
     <a href="statistics.php" class="btn btn-green btn-lg">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M15.5 8.5l-2 5-5 2 2-5z" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M15.5 8.5l-2 5-5 2 2-5z" stroke-linejoin="round" />
+      </svg>
       Discover stats
     </a>
 
@@ -93,7 +98,13 @@ $versionChanges = array_map(fn($version, $downloads) => [
       </div>
       <div class="table-scroll">
         <table class="data-table">
-          <thead><tr><th>Rank</th><th class="num">Game versions</th><th>Downloads</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th class="num">Game versions</th>
+              <th>Downloads</th>
+            </tr>
+          </thead>
           <tbody id="table-body"></tbody>
         </table>
       </div>
@@ -103,13 +114,16 @@ $versionChanges = array_map(fn($version, $downloads) => [
         <button type="button" class="legend-control" id="next-page">Next &rarr;</button>
       </div>
     </section>
-  
+
   </main>
 
   <?php require __DIR__ . '/includes/about-dialog.php'; ?>
 
-  <script type="application/json" id="version-data"><?= json_encode(['versions' => $versionChanges, 'note' => $changeNote], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+  <script type="application/json" id="version-data">
+    <?= json_encode(['versions' => $versionChanges, 'note' => $changeNote], JSON_HEX_TAG | JSON_HEX_AMP) ?>
+  </script>
   <?php require __DIR__ . '/includes/scripts.php'; ?>
   <script src="assets/js/tables.js"></script>
 </body>
+
 </html>
