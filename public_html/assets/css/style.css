@@ -265,6 +265,10 @@ body {
 		backdrop-filter: none;
 		transition: none;
 	}
+
+	.about-content {
+		padding-bottom: 12px !important;
+	}
 }
 
 @keyframes dialog-slide-in {
