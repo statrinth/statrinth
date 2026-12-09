@@ -116,10 +116,12 @@ foreach ($ranges as $key => $label) {
     if ($value > 0) $rows[(string) $version] = $value;
   }
   arsort($rows);
+  $rangeTotal = array_sum($rows);
   $rows = array_slice($rows, 0, 12, true);
   $barData[$key] = [
     'labels' => array_map('strval', array_keys($rows)),
     'values' => array_values($rows),
+    'total'  => $rangeTotal,
     'note'   => $baseTime ? 'Mod downloads since ' . $nyTime($baseTime)->format('M j, g:i A') : 'All-time mod downloads',
   ];
 }
@@ -249,8 +251,9 @@ $pageData = [
     <section class="chart-card">
       <div class="chart-head">
         <div>
-          <h2>Downloads by version</h2>
+          <h2 id="range-total" aria-live="polite">Downloads by version</h2>
           <p class="chart-note" id="bar-note"></p>
+          <p class="chart-note"></p>
         </div>
       </div>
       <div class="chart-wrap"><canvas id="bar-chart" aria-label="Bar chart of mod downloads per Minecraft version"></canvas></div>

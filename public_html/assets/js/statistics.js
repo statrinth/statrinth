@@ -130,6 +130,9 @@ let barChart = null;
 function renderBar() {
   const data = barData[state.range];
   document.getElementById('bar-note').textContent = data ? data.note : 'No data yet';
+  document.getElementById('range-total').textContent = data
+    ? `Downloads by version · ${Number(data.total).toLocaleString()} total`
+    : 'Downloads by version';
   if (barChart) { barChart.destroy(); barChart = null; }
   if (!data || typeof Chart === 'undefined') return;
 
