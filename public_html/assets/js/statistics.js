@@ -198,8 +198,25 @@ document.getElementById('table-body').addEventListener('click', e => {
 document.getElementById('prev-page').addEventListener('click', () => { state.page--; renderTable(); });
 document.getElementById('next-page').addEventListener('click', () => { state.page++; renderTable(); });
 
+const rangeTabs = document.querySelector('.range-tab')?.parentElement;
+function updateRangeSlider() {
+  const active = rangeTabs?.querySelector('.range-tab.active');
+  if (!active) {
+    rangeTabs?.classList.remove('has-slider');
+    return;
+  }
+  rangeTabs.style.setProperty('--slider-left', `${active.offsetLeft}px`);
+  rangeTabs.style.setProperty('--slider-width', `${active.offsetWidth}px`);
+  rangeTabs.classList.add('has-slider');
+}
+if (rangeTabs) {
+  window.addEventListener('resize', updateRangeSlider);
+  if (document.fonts) document.fonts.ready.then(updateRangeSlider);
+}
+
 function renderToolbar() {
   document.querySelectorAll('.range-tab').forEach(t => t.classList.toggle('active', t.dataset.range === state.range));
+  updateRangeSlider();
   const f = focusedVersion();
   const chip = document.getElementById('focus-chip');
   const name = document.getElementById('focus-name');
