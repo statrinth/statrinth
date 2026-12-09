@@ -24,12 +24,62 @@ let saved = "dark";
 try { saved = localStorage.getItem("statrinth-theme") || "dark"; } catch (e) { }
 setTheme(saved);
 
+function closeDialog(dialog) {
+  if (!dialog.open || dialog.classList.contains("is-closing")) return;
+  if (!matchMedia("(max-width: 800px)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    dialog.close();
+    return;
+  }
+  dialog.classList.add("is-closing");
+  let timeout;
+  const finish = () => {
+    clearTimeout(timeout);
+    dialog.removeEventListener("animationend", onAnimationEnd);
+    dialog.classList.remove("is-closing");
+    if (dialog.open) dialog.close();
+  };
+  const onAnimationEnd = event => { if (event.target === dialog && event.animationName === "dialog-slide-out") finish(); };
+  dialog.addEventListener("animationend", onAnimationEnd);
+  timeout = setTimeout(finish, 400);
+}
+
+function openDialog(dialog) {
+  if (dialog.open) return;
+  document.querySelectorAll(".about-dialog[open]").forEach(other => {
+    other.classList.remove("is-closing");
+    other.close();
+  });
+  if (matchMedia("(max-width: 800px)").matches) {
+    dialog.show();
+  } else {
+    dialog.showModal();
+  }
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  const dialog = document.querySelector(".about-dialog[open]");
+  if (dialog && matchMedia("(max-width: 800px)").matches) {
+    event.preventDefault();
+    closeDialog(dialog);
+  }
+});
+document.addEventListener("click", event => {
+  if (!matchMedia("(max-width: 800px)").matches || event.target.closest(".about-dialog, #info-btn, #status-btn")) return;
+  const dialog = document.querySelector(".about-dialog[open]");
+  if (dialog) closeDialog(dialog);
+});
+
 /* About popup */
 const aboutDialog = document.getElementById("about-dialog");
 if (aboutDialog) {
-  document.getElementById("info-btn").addEventListener("click", () => aboutDialog.showModal());
-  document.getElementById("about-close").addEventListener("click", () => aboutDialog.close());
-  aboutDialog.addEventListener("click", e => { if (e.target === aboutDialog) aboutDialog.close(); });
+  document.getElementById("info-btn").addEventListener("click", () => {
+    if (aboutDialog.open) closeDialog(aboutDialog);
+    else openDialog(aboutDialog);
+  });
+  document.getElementById("about-close").addEventListener("click", () => closeDialog(aboutDialog));
+  aboutDialog.addEventListener("cancel", e => { e.preventDefault(); closeDialog(aboutDialog); });
+  aboutDialog.addEventListener("click", e => { if (e.target === aboutDialog) closeDialog(aboutDialog); });
 }
 
 const statusDialog = document.getElementById("status-dialog");
@@ -77,17 +127,22 @@ if (statusDialog) {
     } catch (error) {
       if (error.name === "AbortError") return;
       details.hidden = true;
-      message.textContent = "Unable to load status. Trying again?";
+      message.textContent = "Unable to load status. Trying again...";
     }
     if (statusDialog.open) timer = setTimeout(refreshStatus, 10000);
   }
   document.getElementById("status-btn").addEventListener("click", () => {
-    statusDialog.showModal();
-    message.textContent = "Loading status?";
+    if (statusDialog.open) {
+      closeDialog(statusDialog);
+      return;
+    }
+    openDialog(statusDialog);
+    message.textContent = "Loading status...";
     details.hidden = true;
     refreshStatus();
   });
-  document.getElementById("status-close").addEventListener("click", () => statusDialog.close());
-  statusDialog.addEventListener("click", event => { if (event.target === statusDialog) statusDialog.close(); });
+  document.getElementById("status-close").addEventListener("click", () => closeDialog(statusDialog));
+  statusDialog.addEventListener("cancel", event => { event.preventDefault(); closeDialog(statusDialog); });
+  statusDialog.addEventListener("click", event => { if (event.target === statusDialog) closeDialog(statusDialog); });
   statusDialog.addEventListener("close", () => { clearTimeout(timer); request?.abort(); });
 }
