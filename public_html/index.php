@@ -60,7 +60,7 @@ $versionChanges = array_map(fn($version, $downloads) => [
 
 ?>
 <!DOCTYPE html>
-<html lang="en" class="home-page" data-theme="dark">
+<html lang="en" data-theme="dark">
 
 <head>
   <?php require __DIR__ . '/includes/head.php'; ?>
