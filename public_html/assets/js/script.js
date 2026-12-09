@@ -114,12 +114,7 @@ if (statusDialog) {
         document.getElementById("intake-next-label").hidden = !showNext;
         const next = document.getElementById("intake-next");
         next.hidden = !showNext;
-        if (showNext) {
-          const updatedTime = status.updated_at ? Date.parse(status.updated_at) : NaN;
-          next.textContent = Number.isFinite(updatedTime)
-            ? new Date(Math.ceil((updatedTime + 30 * 60000) / 600000) * 600000).toLocaleString()
-            : "Not available";
-        }
+        if (showNext) next.textContent = new Date((Math.floor(Date.now() / 600000) + 1) * 600000).toLocaleString();
         const progress = Number(status.progress);
         const total = Number(status.total);
         const bar = document.getElementById("intake-progress");
