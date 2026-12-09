@@ -82,7 +82,7 @@ $versionChanges = array_map(fn($version, $downloads) => [
     <p class="subtitle"><?= htmlspecialchars($subtitle) ?></p>
 
     <a href="statistics.php" class="btn btn-green btn-lg">
-      <i data-lucide="compass" aria-hidden="true">?</i>
+      <i data-lucide="compass" aria-hidden="true"></i>
       Discover stats
     </a>
 
@@ -110,9 +110,9 @@ $versionChanges = array_map(fn($version, $downloads) => [
         </table>
       </div>
       <div class="pager">
-        <button type="button" class="legend-control" id="prev-page"><i data-lucide="arrow-left" aria-hidden="true">?</i> Previous</button>
+        <button type="button" class="legend-control" id="prev-page"><i data-lucide="arrow-left" aria-hidden="true"></i> Previous</button>
         <span class="muted" id="page-info"></span>
-        <button type="button" class="legend-control" id="next-page">Next <i data-lucide="arrow-right" aria-hidden="true">?</i></button>
+        <button type="button" class="legend-control" id="next-page">Next <i data-lucide="arrow-right" aria-hidden="true"></i></button>
       </div>
     </section>
 

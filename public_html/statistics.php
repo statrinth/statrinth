@@ -179,7 +179,7 @@ $pageData = [
   <?php require __DIR__ . '/includes/maze.php'; ?>
   <?php require __DIR__ . '/includes/header.php'; ?>
 
-  <main class="stats-page">
+  <main>
 
     <?php if ($dbError || !$snapshots): ?>
       <div class="notice"><?= htmlspecialchars($dbError ?? 'No statistics yet. Run php private_html/refresh.php') ?></div>
@@ -248,7 +248,7 @@ $pageData = [
       <div class="toolbar-group">
         <span class="focus-hint" id="focus-hint">Click a bar or table row to focus a version</span>
         <button type="button" class="focus-chip hidden" id="focus-chip" aria-label="Clear focused version">
-          Focused: <strong id="focus-name"></strong> <i data-lucide="x" aria-hidden="true">?</i>
+          Focused: <strong id="focus-name"></strong> <i data-lucide="x" aria-hidden="true"></i>
         </button>
       </div>
     </div>
@@ -294,9 +294,9 @@ $pageData = [
         </table>
       </div>
       <div class="pager">
-        <button type="button" class="legend-control" id="prev-page"><i data-lucide="arrow-left" aria-hidden="true">?</i> Previous</button>
+        <button type="button" class="legend-control" id="prev-page"><i data-lucide="arrow-left" aria-hidden="true"></i> Previous</button>
         <span class="muted" id="page-info"></span>
-        <button type="button" class="legend-control" id="next-page">Next <i data-lucide="arrow-right" aria-hidden="true">?</i></button>
+        <button type="button" class="legend-control" id="next-page">Next <i data-lucide="arrow-right" aria-hidden="true"></i></button>
       </div>
     </section>
 
