@@ -596,7 +596,7 @@ main {
 
 .chart-head {
 	display: flex;
-	justify-content: space-between;
+	justify-content: center;
 	align-items: flex-start;
 	flex-wrap: wrap;
 	gap: 12px;
@@ -604,6 +604,21 @@ main {
 }
 
 .chart-head h2 {
+	font-size: 1.25rem;
+	font-weight: 700;
+}
+
+.table-head {
+	flex-direction: column;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.table-head h2 {
 	font-size: 1.25rem;
 	font-weight: 700;
 }
@@ -704,6 +719,18 @@ main {
 	text-align: right;
 	font-variant-numeric: tabular-nums;
 	font-weight: 600;
+}
+
+.data-table .num-muted {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	color: var(--muted);
+}
+
+.data-table .rank {
+	color: var(--green);
+	text-align: center;
 }
 
 .data-table .version-cell {

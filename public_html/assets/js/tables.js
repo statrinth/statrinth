@@ -15,7 +15,7 @@
     const rows = versionData.versions.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
 
     tableBody.innerHTML = rows.length
-      ? rows.map((row, index) => `<tr><td>${currentPage * pageSize + index + 1}</td><td class="version-cell">${row.version}</td><td class="num">${row.downloads.toLocaleString()}</td><td class="num">${totalVersionDownloads ? (row.downloads / totalVersionDownloads * 100).toFixed(1) : "0.0"}%</td></tr>`).join('')
+      ? rows.map((row, index) => `<tr><td class="rank">${currentPage * pageSize + index + 1}</td><td class="version-cell">${row.version}</td><td class="num-muted">${row.downloads.toLocaleString()}</td><td class="num-muted">${totalVersionDownloads ? (row.downloads / totalVersionDownloads * 100).toFixed(1) : "0.0"}%</td></tr>`).join('')
       : '<tr><td class="empty" colspan="4">No download changes are available yet.</td></tr>';
 
     tableNote.textContent = versionData.note;
