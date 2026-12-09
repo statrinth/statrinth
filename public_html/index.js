@@ -1,5 +1,5 @@
 const versionData = JSON.parse(document.getElementById('version-data').textContent);
-const pageSize = 12;
+const pageSize = 10;
 let currentPage = 0;
 
 const tableBody = document.getElementById('table-body');
