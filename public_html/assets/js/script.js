@@ -1,3 +1,5 @@
+if (window.lucide) lucide.createIcons();
+
 const navbar = document.querySelector(".navbar");
 if (navbar) {
   const updateNavbar = () => navbar.classList.toggle("is-scrolled", window.scrollY > 0);

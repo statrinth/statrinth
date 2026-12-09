@@ -1,6 +1,6 @@
   <dialog id="about-dialog" class="about-dialog">
     <div class="about-content">
-      <button class="about-close" id="about-close" aria-label="Close">&times;</button>
+      <button class="about-close" id="about-close" aria-label="Close"><i data-lucide="x" aria-hidden="true">?</i></button>
       <h2>About <img src="assets/img/logo.svg" alt="Statrinth Logo" /> <span class="accent">statrinth</span></h2>
 
       <h3>Why Statrinth?</h3>

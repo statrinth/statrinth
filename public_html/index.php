@@ -82,12 +82,11 @@ $versionChanges = array_map(fn($version, $downloads) => [
     <p class="subtitle"><?= htmlspecialchars($subtitle) ?></p>
 
     <a href="statistics.php" class="btn btn-green btn-lg">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2">
-        <circle cx="12" cy="12" r="10" />
-        <path d="M15.5 8.5l-2 5-5 2 2-5z" stroke-linejoin="round" />
-      </svg>
+      <i data-lucide="compass" aria-hidden="true">?</i>
       Discover stats
     </a>
+
+    <br><br>
 
     <section class="chart-card" id="data-table">
       <div class="chart-head">
@@ -111,9 +110,9 @@ $versionChanges = array_map(fn($version, $downloads) => [
         </table>
       </div>
       <div class="pager">
-        <button type="button" class="legend-control" id="prev-page">&larr; Previous</button>
+        <button type="button" class="legend-control" id="prev-page"><i data-lucide="arrow-left" aria-hidden="true">?</i> Previous</button>
         <span class="muted" id="page-info"></span>
-        <button type="button" class="legend-control" id="next-page">Next &rarr;</button>
+        <button type="button" class="legend-control" id="next-page">Next <i data-lucide="arrow-right" aria-hidden="true">?</i></button>
       </div>
     </section>
 

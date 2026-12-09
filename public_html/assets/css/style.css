@@ -150,7 +150,7 @@ body {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 12px;
+	gap: 8px;
 	text-decoration: none;
 	font-weight: 700;
 	border-radius: 999px;
@@ -291,6 +291,9 @@ body {
 	line-height: 1;
 	cursor: pointer;
 	outline: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .about-close:hover {
@@ -976,4 +979,23 @@ body > main {
 
 .status-details #intake-progress-text {
 	margin-left: 4px;
+}
+
+.lucide {
+	width: 22px;
+	height: 22px;
+	flex: none;
+}
+
+.select-icon {
+	width: 16px;
+	height: 16px;
+}
+
+.legend-control .lucide,
+.focus-chip .lucide,
+.about-close .lucide {
+	width: 16px;
+	height: 16px;
+	vertical-align: middle;
 }

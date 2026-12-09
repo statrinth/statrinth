@@ -54,6 +54,7 @@
       const replacement = document.importNode(nextMain, true);
       replacement.classList.add('page-transition');
       currentMain.replaceWith(replacement);
+      if (window.lucide) lucide.createIcons();
       document.title = page.title;
       if (push) history.pushState({}, '', response.url);
       window.scrollTo(0, 0);

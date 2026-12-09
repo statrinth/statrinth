@@ -17,10 +17,9 @@ $basePath = rtrim(str_replace("\\", "/", dirname($_SERVER["SCRIPT_NAME"])), "/")
   <?php require __DIR__ . '/includes/header.php'; ?>
 
   <main class="hero">
-    <img src="assets/img/logo.svg" alt="" class="hero-logo">
     <h1><span class="accent">404</span><br>Page not found</h1>
     <p class="subtitle">We couldn't find the page you're looking for.</p>
-    <a href="./" class="btn btn-green btn-lg">Back to home</a>
+    <a href="./" class="btn btn-green btn-lg"><i data-lucide="house" aria-hidden="true">?</i> Back to home</a>
   </main>
 
   <?php require __DIR__ . '/includes/about-dialog.php'; ?>
