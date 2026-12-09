@@ -598,6 +598,10 @@ main {
 	width: 100%;
 }
 
+.chart-card.mini {
+	max-width: 500px;
+}
+
 .chart-head {
 	display: flex;
 	justify-content: center;
