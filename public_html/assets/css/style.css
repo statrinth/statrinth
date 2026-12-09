@@ -70,7 +70,7 @@ body {
 }
 
 [data-theme="light"] {
-	--maze-opacity: 0.5;
+	--maze-opacity: 0.3;
 }
 
 .has-navbar {

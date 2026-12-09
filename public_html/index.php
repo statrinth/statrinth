@@ -83,7 +83,7 @@ $versionChanges = array_map(fn($version, $downloads) => [
 
     <a href="statistics.php" class="btn btn-green btn-lg">
       <i data-lucide="compass" aria-hidden="true"></i>
-      Discover stats
+      View statistics
     </a>
 
     <br><br>
