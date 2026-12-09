@@ -89,7 +89,7 @@ $versionChanges = array_map(fn($version, $downloads) => [
     <br><br>
 
     <section class="chart-card" id="data-table">
-      <div class="chart-head">
+      <div class="table-head">
         <div>
           <h2>Popular Minecraft Versions</h2>
           <p class="chart-note" id="table-note"></p>
