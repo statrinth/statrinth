@@ -37,6 +37,10 @@ body {
   z-index: -1;
 }
 
+.table-text {
+  text-align: center;
+}
+
 .rank {
   color: var(--green);
 }
