@@ -565,6 +565,11 @@ body {
 	font-size: 0.95rem;
 }
 
+.data-table th:last-child,
+.data-table td:last-child {
+	width: 20%;
+}
+
 .data-table th {
 	text-align: left;
 	color: var(--muted);
@@ -574,6 +579,10 @@ body {
 	letter-spacing: 0.5px;
 	padding: 10px 12px;
 	border-bottom: 1px solid var(--input);
+}
+
+.data-table th.center {
+	text-align: center;
 }
 
 .data-table td {

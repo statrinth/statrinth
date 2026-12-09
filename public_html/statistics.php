@@ -120,7 +120,7 @@ foreach ($ranges as $key => $label) {
   $barData[$key] = [
     'labels' => array_map('strval', array_keys($rows)),
     'values' => array_values($rows),
-    'note'   => $baseTime ? 'Mod downloads gained since ' . $nyTime($baseTime)->format('M j, g:i A') : 'All-time mod downloads',
+    'note'   => $baseTime ? 'Mod downloads since ' . $nyTime($baseTime)->format('M j, g:i A') : 'All-time mod downloads',
   ];
 }
 $defaultRange = !empty($barData['7']) ? '7' : 'all';

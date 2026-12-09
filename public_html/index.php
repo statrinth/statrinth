@@ -38,7 +38,7 @@ if (is_file($envFile)) {
         if ($change > 0) $versionChanges[(string) $version] = $change;
       }
       arsort($versionChanges);
-      $changeNote = 'Mod downloads gained since ' . (new DateTime($baseTime, new DateTimeZone('UTC')))
+      $changeNote = 'Mod downloads since ' . (new DateTime($baseTime, new DateTimeZone('UTC')))
         ->setTimezone(new DateTimeZone('America/New_York'))->format('M j, g:i A');
     }
     $res = $conn->query("SELECT COUNT(*) AS c, COALESCE(SUM(downloads), 0) AS s FROM projects");
@@ -94,15 +94,17 @@ $versionChanges = array_map(fn($version, $downloads) => [
         <div>
           <h2>Most Popular Minecraft Versions - Past 2 Days</h2>
           <p class="chart-note" id="table-note"></p>
+          <p class="chart-note"></p>
         </div>
       </div>
       <div class="table-scroll">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Rank</th>
-              <th class="num">Game versions</th>
-              <th>Downloads</th>
+              <th class="center">Rank</th>
+              <th class="center">Game versions</th>
+              <th class="num">Downloads</th>
+              <th class="num">Share</th>
             </tr>
           </thead>
           <tbody id="table-body"></tbody>
