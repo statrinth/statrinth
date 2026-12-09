@@ -10,7 +10,7 @@ $subtitle  = "Discover and find Minecraft stats through our open source platform
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= htmlspecialchars(ucfirst($siteName)) ?></title>
-  <link rel="icon" href="assets/logo.png">
+  <link rel="icon" href="assets/img/logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="home-styling.css">
@@ -20,7 +20,7 @@ $subtitle  = "Discover and find Minecraft stats through our open source platform
 
   <header class="navbar">
     <a href="index.php" class="brand">
-      <img src="assets/logo.png" alt="" class="brand-logo">
+      <img src="assets/img/logo.svg" alt="" class="brand-logo">
       <span><?= htmlspecialchars($siteName) ?></span>
     </a>
 
@@ -30,11 +30,6 @@ $subtitle  = "Discover and find Minecraft stats through our open source platform
         <svg class="icon-sun" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       </button>
 
-      <a href="#" class="btn btn-green btn-sm">
-        Sign in
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
-
       <button class="theme-toggle info-btn" id="info-btn" aria-label="About Statrinth">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
       </button>
@@ -42,7 +37,7 @@ $subtitle  = "Discover and find Minecraft stats through our open source platform
   </header>
 
   <main class="hero">
-    <img src="assets/logo.png" alt="Statrinth logo" class="hero-logo">
+    <img src="assets/img/logo.svg" alt="Statrinth logo" class="hero-logo">
 
     <h1>
       <?= htmlspecialchars($title) ?><br>
@@ -51,14 +46,9 @@ $subtitle  = "Discover and find Minecraft stats through our open source platform
 
     <p class="subtitle"><?= htmlspecialchars($subtitle) ?></p>
 
-    <a href="stats.php" target="_blank" rel="noopener" class="btn btn-green btn-lg">
+    <a href="statistics.php" class="btn btn-green btn-lg">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M15.5 8.5l-2 5-5 2 2-5z" stroke-linejoin="round"/></svg>
       Discover stats
-    </a>
-
-    <a href="#" class="btn btn-ghost btn-lg">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-      Sign Up
     </a>
   </main>
 

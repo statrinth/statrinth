@@ -107,12 +107,3 @@ if (aboutDialog) {
   document.getElementById("about-close").addEventListener("click", () => aboutDialog.close());
   aboutDialog.addEventListener("click", e => { if (e.target === aboutDialog) aboutDialog.close(); });
 }
-
-/* Stats page: range tabs */
-document.querySelectorAll(".tab[data-range]").forEach(tab => {
-  tab.addEventListener("click", () => {
-    const range = tab.dataset.range;
-    document.querySelectorAll(".tab[data-range]").forEach(t => t.classList.toggle("active", t === tab));
-    document.querySelectorAll(".ranking[data-range]").forEach(r => r.classList.toggle("hidden", r.dataset.range !== range));
-  });
-});
