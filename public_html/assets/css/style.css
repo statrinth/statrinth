@@ -58,15 +58,19 @@ body {
 
 @keyframes maze-fade-in {
 	to {
-		opacity: 1;
+		opacity: var(--maze-opacity, 1);
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	#maze-bg.maze-ready {
 		animation: none;
-		opacity: 1;
+		opacity: var(--maze-opacity, 1);
 	}
+}
+
+[data-theme="light"] {
+	--maze-opacity: 0.5;
 }
 
 .has-navbar {
