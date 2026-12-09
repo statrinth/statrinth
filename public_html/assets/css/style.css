@@ -402,7 +402,8 @@ body {
 	display: none !important;
 }
 
-.navbar.is-scrolled {
+.navbar.is-scrolled,
+body:has(.page-loading:not([hidden])) .navbar {
 	background: color-mix(in srgb, var(--bg) 92%, transparent);
 }
 
@@ -1076,4 +1077,54 @@ body > main {
 
 body:has(dialog[open]) .navbar {
 	background: var(--nav);
+}
+
+.page-loading:not([hidden]) {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: 100%;
+	height: 3px;
+	overflow: hidden;
+	background: var(--input);
+}
+
+.page-loading-bar {
+	display: block;
+	width: 35%;
+	height: 100%;
+	background: var(--green);
+	animation: page-loading 1.1s ease-in-out infinite;
+}
+
+.page-loading-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+@keyframes page-loading {
+	from {
+		transform: translateX(-100%);
+	}
+
+	to {
+		transform: translateX(300%);
+	}
+}
+
+@media (max-width: 800px) {
+	.page-loading:not([hidden]) {
+		top: 0;
+		bottom: auto;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.page-loading-bar {
+		animation: none;
+		width: 100%;
+	}
 }

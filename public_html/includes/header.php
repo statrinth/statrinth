@@ -15,5 +15,6 @@
         <i data-lucide="info" class="" aria-hidden="true"></i>
       </button>
     </div>
+    <div class="page-loading" id="page-loading" role="status" aria-live="polite" hidden><span class="page-loading-bar" aria-hidden="true"></span><span class="page-loading-text">Loading page</span></div>
   </header>
   <?php require __DIR__ . '/status-dialog.php'; ?>

@@ -9,6 +9,7 @@
   base.href = siteBase.href;
   let navigationId = 0;
   let chartPromise;
+  const loading = document.getElementById('page-loading');
 
   function loadChart() {
     if (window.Chart) return Promise.resolve();
@@ -34,6 +35,8 @@
 
   async function navigate(url, push) {
     const id = ++navigationId;
+    if (loading) loading.hidden = false;
+    document.querySelector('body > main')?.setAttribute('aria-busy', 'true');
     try {
       const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
       if (!response.ok && response.status !== 404) throw new Error('Page unavailable');
@@ -62,6 +65,11 @@
       requestAnimationFrame(() => requestAnimationFrame(() => replacement.classList.remove('page-transition')));
     } catch (error) {
       if (id === navigationId) window.location.assign(url);
+    } finally {
+      if (id === navigationId) {
+        if (loading) loading.hidden = true;
+        document.querySelector('body > main')?.removeAttribute('aria-busy');
+      }
     }
   }
 
