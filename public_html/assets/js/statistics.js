@@ -24,7 +24,7 @@ const PER_PAGE = 25;
 const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const fade = (color, pct) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const rangeName = r => (r === 'all' ? 'all time' : `the last ${r} days`);
+const rangeName = r => r === 'all' ? 'all time' : r === 'custom' ? 'the selected dates (UTC)' : `the last ${r} days`;
 
 function shortNum(n) {
   const sign = n < 0 ? '-' : '', a = Math.abs(n);
@@ -35,8 +35,38 @@ function shortNum(n) {
 }
 
 function rangeStart() {
+  if (state.range === 'custom') return dateBounds()[0];
   if (state.range === 'all' || !collectionTimes.length) return -Infinity;
   return collectionTimes[collectionTimes.length - 1] - Number(state.range) * 86400;
+}
+
+const fromInput = document.getElementById('range-from');
+const toInput = document.getElementById('range-to');
+if (collectionTimes.length) {
+  fromInput.value = new Date(collectionTimes[0] * 1000).toISOString().slice(0, 10);
+  toInput.value = new Date(collectionTimes[collectionTimes.length - 1] * 1000).toISOString().slice(0, 10);
+}
+function dateBounds() {
+  if (!fromInput.value || !toInput.value || fromInput.value > toInput.value) return [Infinity, -Infinity];
+  return [Date.parse(`${fromInput.value}T00:00:00Z`) / 1000, Date.parse(`${toInput.value}T00:00:00Z`) / 1000 + 86400];
+}
+function inRange(ts) {
+  return ts >= rangeStart() && (state.range !== 'custom' || ts < dateBounds()[1]);
+}
+function customBarData() {
+  const times = collectionTimes.filter(inRange);
+  if (times.length < 2) return null;
+  const first = times[0], last = times[times.length - 1];
+  const base = new Map(tableRows.filter(r => r[2] === first).map(r => [r[0], Number(r[1])]));
+  const rows = tableRows.filter(r => r[2] === last && /^\d+(\.\d+){1,2}$/.test(r[0]))
+    .map(r => [r[0], Number(r[1]) - (base.get(r[0]) ?? 0)])
+    .filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
+  return {
+    labels: rows.slice(0, 12).map(r => r[0]),
+    values: rows.slice(0, 12).map(r => r[1]),
+    total: rows.reduce((sum, r) => sum + r[1], 0),
+    note: `Mod downloads between ${timeLabels.get(first)} and ${timeLabels.get(last)}`,
+  };
 }
 
 function createMultiSelect(root, { getOptions, getSelected, onChange, labelFor = v => v, colorFor = () => null }) {
@@ -120,7 +150,7 @@ const versionFilter = createMultiSelect(document.getElementById('version-filter'
 
 const timeLabels = new Map(collections);
 const timeFilter = createMultiSelect(document.getElementById('time-filter'), {
-  getOptions: () => collections.map(c => c[0]).filter(ts => ts >= rangeStart()),
+  getOptions: () => collections.map(c => c[0]).filter(inRange),
   getSelected: () => state.times,
   onChange: next => { state.times = next; state.page = 1; renderAll(); },
   labelFor: ts => timeLabels.get(ts) || ts,
@@ -128,8 +158,8 @@ const timeFilter = createMultiSelect(document.getElementById('time-filter'), {
 
 let barChart = null;
 function renderBar() {
-  const data = barData[state.range];
-  document.getElementById('bar-note').textContent = data ? data.note : 'No data yet';
+  const data = state.range === 'custom' ? customBarData() : barData[state.range];
+  document.getElementById('bar-note').textContent = data ? data.note : state.range === 'custom' ? 'Select a valid date range containing at least two collections.' : 'No data yet';
   document.getElementById('range-total').textContent = data
     ? `Downloads by version · ${Number(data.total).toLocaleString()} total`
     : 'Downloads by version';
@@ -161,10 +191,9 @@ function renderBar() {
 }
 
 function filteredRows() {
-  const start = rangeStart();
   return tableRows.filter(r =>
     (!state.versions.size || state.versions.has(r[0])) &&
-    (state.times.size ? state.times.has(r[2]) : r[2] >= start));
+    (state.times.size ? state.times.has(r[2]) : inRange(r[2])));
 }
 
 function renderTable() {
@@ -220,6 +249,7 @@ if (rangeTabs) {
 function renderToolbar() {
   document.querySelectorAll('.range-tab').forEach(t => t.classList.toggle('active', t.dataset.range === state.range));
   updateRangeSlider();
+  document.getElementById('custom-range').classList.toggle('hidden', state.range !== 'custom');
   const f = focusedVersion();
   const chip = document.getElementById('focus-chip');
   const name = document.getElementById('focus-name');
@@ -234,12 +264,16 @@ document.querySelectorAll('.range-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     state.range = tab.dataset.range;
     // Drop selected collection times that are outside the new range
-    const start = rangeStart();
-    state.times = new Set([...state.times].filter(ts => ts >= start));
+    state.times = new Set([...state.times].filter(inRange));
     state.page = 1;
     renderAll();
   });
 });
+[fromInput, toInput].forEach(input => input.addEventListener('change', () => {
+  state.times = new Set([...state.times].filter(inRange));
+  state.page = 1;
+  renderAll();
+}));
 document.getElementById('focus-chip').addEventListener('click', () => setFocus(null, true));
 
 function setFocus(version, exact = false) {

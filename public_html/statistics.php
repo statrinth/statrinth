@@ -238,7 +238,12 @@ $pageData = [
               data-range="<?= $key ?>"
               <?= $barData[(string) $key] ? '' : 'disabled title="Needs more data. Run the collector again later."' ?>><?= $label ?></button>
           <?php endforeach; ?>
+          <button type="button" class="tab range-tab" data-range="custom">Custom</button>
         </div>
+      </div>
+      <div class="custom-range hidden" id="custom-range">
+        <label>From <input type="date" id="range-from"></label>
+        <label>To <input type="date" id="range-to"></label>
       </div>
       <div class="toolbar-group">
         <span class="focus-hint" id="focus-hint">Click a bar or table row to focus a version</span>
