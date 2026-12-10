@@ -1,5 +1,5 @@
   <header class="navbar">
-    <a href="index.php" class="brand">
+    <a href="" class="brand">
       <img src="assets/img/logo.svg" alt="" class="brand-logo">
       <span><?= htmlspecialchars($siteName) ?></span>
     </a>
