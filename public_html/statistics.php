@@ -175,8 +175,8 @@ $pageData = [
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 
-<body class="has-navbar has-maze">
-  <?php require __DIR__ . '/includes/maze.php'; ?>
+<body class="has-navbar">
+  <!-- <?php require __DIR__ . '/includes/maze.php'; ?> -->
   <?php require __DIR__ . '/includes/header.php'; ?>
 
   <main>

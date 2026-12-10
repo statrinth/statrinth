@@ -15,7 +15,7 @@ function setTheme(theme) {
   root.dataset.theme = theme;
   toggle.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
   try { localStorage.setItem("statrinth-theme", theme); } catch (e) { }
-  drawMaze();
+  // drawMaze();
 }
 
 toggle.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "light" : "dark"));

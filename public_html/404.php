@@ -12,8 +12,8 @@ $basePath = rtrim(str_replace("\\", "/", dirname($_SERVER["SCRIPT_NAME"])), "/")
   <?php require __DIR__ . '/includes/head.php'; ?>
 </head>
 
-<body class="has-navbar has-maze">
-  <?php require __DIR__ . '/includes/maze.php'; ?>
+<body class="has-navbar">
+  <!-- <?php require __DIR__ . '/includes/maze.php'; ?> -->
   <?php require __DIR__ . '/includes/header.php'; ?>
 
   <main class="hero">

@@ -37,9 +37,19 @@ body {
 	flex-direction: column;
 	min-height: 100vh;
 	overflow-y: auto;
+	background-image: url("../img/background.png");
+	background-size: cover;
+	background-position: center;
+	background-repeat: no-repeat;
+	background-attachment: fixed;
 }
 
-.has-maze {
+[data-theme="light"] html,
+[data-theme="light"] body {
+	background-image: url("../img/background-light.png");
+}
+
+/* .has-maze {
 	isolation: isolate;
 }
 
@@ -71,7 +81,7 @@ body {
 
 [data-theme="light"] {
 	--maze-opacity: 0.3;
-}
+} */
 
 .has-navbar {
 	padding-top: 72px;
